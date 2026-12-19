@@ -587,18 +587,6 @@ useEffect(() => {
 }, []);
 
 
-  audio.addEventListener('ended', handleEnded);
-
-  return () => {
-    audio.removeEventListener('ended', handleEnded);
-    audio.pause();
-    audio.src = '';
-    if (synthTimerRef.current) clearInterval(synthTimerRef.current);
-    if (synthCtxRef.current) synthCtxRef.current.close().catch(() => {});
-  };
-}, []);
-
-
   // Sincronizar volumen
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
