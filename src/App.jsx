@@ -1474,7 +1474,9 @@ useEffect(() => {
 
   const handleStartGame = async () => {
     const prompt = pickNextPrompt([], null);
-    const nextPlayers = { ...roomData.players };
+const nextPlayers = Object.fromEntries(
+  Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+);
     for (const p of Object.values(nextPlayers)) {
       p.score = 0;
       p.guess = null;
@@ -1499,7 +1501,9 @@ useEffect(() => {
 
   const handleReturnToLobby = async () => {
     if (!isHost) return;
-    const nextPlayers = { ...roomData.players };
+const nextPlayers = Object.fromEntries(
+  Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+);
     for (const p of Object.values(nextPlayers)) {
       p.guess = null;
       p.ready = false;
@@ -1595,7 +1599,9 @@ useEffect(() => {
     if (!isHost || !canReveal) return;
     setIsRevealing(true);
     setValidationError('');
-    const nextPlayers = { ...roomData.players };
+const nextPlayers = Object.fromEntries(
+  Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+);
     const counts = {};
     const detailsMap = {};
 
@@ -1643,7 +1649,7 @@ const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
         pokemonName: d.displayName,
         sprite: d.sprite,
         tier: rarity.tier,
-        baseBlocks: rarity.finalBlocks,
+        baseBlocks: rarity.baseBlocks,
         blocksEarned: finalEarned,
         isValid,
         penalized: rarity.penalized,
@@ -1660,13 +1666,14 @@ const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
       });
     }
 
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'revealed',
-      usedPokemon: newlyUsed,
-      players: nextPlayers,
-      history: [...(roomData.history || []), ...roundRecords],
-    });
+      await persistRoomUpdate((latest) => ({
+    ...latest,
+    status: 'revealed',
+    usedPokemon: newlyUsed,
+    players: nextPlayers,
+    history: [...(latest?.history || []), ...roundRecords],
+  }));
+
 
     setTimeout(() => setIsRevealing(false), 700);
   };
@@ -1686,7 +1693,10 @@ const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
 
   const handleHostOverride = async (playerId, forceValid) => {
     if (!isHost || roomData.status !== 'revealed') return;
-    const nextPlayers = { ...roomData.players };
+    const nextPlayers = Object.fromEntries(
+  Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+);
+
     const p = nextPlayers[playerId];
     if (!p?.roundResult) return;
 
@@ -1702,27 +1712,29 @@ const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
       overridden: true,
     };
 
-    await persistRoomUpdate({
-      ...roomData,
-      players: nextPlayers,
-    });
+    await persistRoomUpdate((latest) => ({
+  ...latest,
+  players: nextPlayers,
+}));
   };
 
   const handleNextRound = async () => {
     if (!isHost) return;
     const total = roomData.settings?.totalRounds || 7;
     if (roomData.currentRound >= total) {
-      await persistRoomUpdate({
-        ...roomData,
-        status: 'finished',
-      });
+      await persistRoomUpdate((latest) => ({
+  ...latest,
+  status: 'finished',
+}));
       return;
     }
 
     const nextRound = roomData.currentRound + 1;
     const usedIds = roomData.usedPromptIds || [];
     const nextPrompt = pickNextPrompt(usedIds, roomData.currentPrompt?.ruleType);
-    const nextPlayers = { ...roomData.players };
+const nextPlayers = Object.fromEntries(
+  Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+);
 
     for (const p of Object.values(nextPlayers)) {
       p.guess = null;
@@ -1732,17 +1744,16 @@ const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
 
     autoRevealTriggeredRef.current = false;
     setValidationError('');
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'playing',
-      currentRound: nextRound,
-      roundStartedAt: Date.now(),
-      usedPromptIds: [...usedIds, nextPrompt.id],
-      currentPrompt: nextPrompt,
-      players: nextPlayers,
-    });
-    setGuessInput('');
-  };
+    await persistRoomUpdate((latest) => ({
+  ...latest,
+  status: 'playing',
+  currentRound: nextRound,
+  roundStartedAt: Date.now(),
+  usedPromptIds: [...usedIds, nextPrompt.id],
+  currentPrompt: nextPrompt,
+  players: nextPlayers,
+}));
+
 
   const handleCopyCode = () => {
     if (!activeRoomCode) return;
