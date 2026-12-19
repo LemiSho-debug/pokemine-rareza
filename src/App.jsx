@@ -536,9 +536,10 @@ const MinerLane = ({
         </div>
 
         <div className="flex items-center justify-between text-[10px] bg-slate-950/75 px-2 py-1 rounded border border-white/10">
-          <span className="pixel-font text-slate-200">{blocks} blq</span>
-          <span className="pixel-font text-emerald-300">{score} pts</span>
-        </div>
+  <span className="pixel-font text-slate-300 uppercase">Puntaje</span>
+  <span className="pixel-font text-emerald-300 font-bold">{score} pts</span>
+</div>
+
 
         {nextZone && (
           <div className="text-[9px] text-slate-200/90 text-right truncate">
