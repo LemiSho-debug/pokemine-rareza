@@ -552,19 +552,52 @@ export default function App() {
   const searchRef = useRef(null);
   const autoRevealTriggeredRef = useRef(false);
 
-  // Inicializar audio MP3
-  useEffect(() => {
-    const audio = new Audio('/musica.mp3');
-    audio.loop = true;
-    audio.volume = volume;
-    audioRef.current = audio;
-    return () => {
-      audio.pause();
-      audio.src = '';
-      if (synthTimerRef.current) clearInterval(synthTimerRef.current);
-      if (synthCtxRef.current) synthCtxRef.current.close().catch(() => {});
-    };
-  }, []);
+const PLAYLIST = ['/evening-route.mp3', '/evening-route-alt.mp3'];
+const trackIndexRef = useRef(0);
+const musicOnRef = useRef(false);
+
+useEffect(() => {
+  musicOnRef.current = musicOn;
+}, [musicOn]);
+
+// Inicializar playlist MP3 en bucle alternado
+useEffect(() => {
+  const audio = new Audio(PLAYLIST[0]);
+  audio.loop = false;
+  audio.volume = volume;
+  audioRef.current = audio;
+
+  const handleEnded = () => {
+    trackIndexRef.current = (trackIndexRef.current + 1) % PLAYLIST.length;
+    audio.src = PLAYLIST[trackIndexRef.current];
+    audio.load();
+    if (musicOnRef.current) {
+      audio.play().catch(() => {});
+    }
+  };
+    audio.addEventListener('ended', handleEnded);
+
+  return () => {
+    audio.removeEventListener('ended', handleEnded);
+    audio.pause();
+    audio.src = '';
+    if (synthTimerRef.current) clearInterval(synthTimerRef.current);
+    if (synthCtxRef.current) synthCtxRef.current.close().catch(() => {});
+  };
+}, []);
+
+
+  audio.addEventListener('ended', handleEnded);
+
+  return () => {
+    audio.removeEventListener('ended', handleEnded);
+    audio.pause();
+    audio.src = '';
+    if (synthTimerRef.current) clearInterval(synthTimerRef.current);
+    if (synthCtxRef.current) synthCtxRef.current.close().catch(() => {});
+  };
+}, []);
+
 
   // Sincronizar volumen
   useEffect(() => {
