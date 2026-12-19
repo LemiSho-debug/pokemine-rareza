@@ -346,6 +346,7 @@ async function fetchPokemonDetails(nameOrSlug) {
       data.sprites?.front_default ||
       data.sprites?.other?.['official-artwork']?.front_default ||
       '';
+    const varieties = (speciesData.varieties || []).map((v) => v.pokemon?.name || '');
 
     const details = {
       id: data.id,
@@ -361,6 +362,7 @@ async function fetchPokemonDetails(nameOrSlug) {
       isLegendary: !!speciesData.is_legendary,
       isMythical: !!speciesData.is_mythical,
       isBaby: !!speciesData.is_baby,
+      varieties,
     };
 
     pokemonDetailsCache.set(key, details);
@@ -380,8 +382,19 @@ function validateAgainstPrompt(details, prompt) {
   if (prompt.ruleType === 'legendary') return details.isLegendary;
   if (prompt.ruleType === 'mythical') return details.isMythical;
   if (prompt.ruleType === 'baby') return details.isBaby;
-  if (prompt.ruleType === 'mega') return details.name.includes('-mega');
-  if (prompt.ruleType === 'region') return details.name.includes(`-${prompt.value}`);
+    if (prompt.ruleType === 'mega') {
+    return (
+      details.name.includes('-mega') ||
+      (details.varieties || []).some((v) => v.includes('-mega'))
+    );
+  }
+  if (prompt.ruleType === 'region') {
+    const suffix = `-${prompt.value}`;
+    return (
+      details.name.includes(suffix) ||
+      (details.varieties || []).some((v) => v.includes(suffix))
+    );
+  }
   if (prompt.ruleType === 'weight_gt') return details.weight > prompt.value;
   if (prompt.ruleType === 'weight_lt') return details.weight < prompt.value;
   if (prompt.ruleType === 'height_gt') return details.height > prompt.value;
