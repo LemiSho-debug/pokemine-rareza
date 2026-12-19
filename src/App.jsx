@@ -830,30 +830,7 @@ function calculateRarityScore(details, duplicateCount) {
 // ==========================================
 // 5. SUBCOMPONENTES DE UI PIXEL-ART
 // ==========================================
-const MinerSprite = ({ colorCfg, isDigging }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className={`w-12 h-12 mx-auto drop-shadow-[0_2px_0_rgba(0,0,0,0.8)] ${
-      isDigging ? 'animate-dig-bounce' : ''
-    }`}
-    shapeRendering="crispEdges"
-  >
-    <rect x="6" y="3" width="12" height="3" fill={colorCfg?.hat || '#ef4444'} />
-    <rect x="5" y="6" width="14" height="2" fill={colorCfg?.hat || '#ef4444'} />
-    <rect x="7" y="8" width="10" height="5" fill="#fcd3b0" />
-    <rect x="9" y="9" width="2" height="2" fill="#111827" />
-    <rect x="13" y="9" width="2" height="2" fill="#111827" />
-    <rect x="6" y="13" width="12" height="5" fill={colorCfg?.shirt || '#3b82f6'} />
-    <rect x="7" y="18" width="4" height="4" fill="#1f2937" />
-    <rect x="13" y="18" width="4" height="4" fill="#1f2937" />
-    <g className={isDigging ? 'origin-[18px_14px] animate-pickaxe-swing' : ''}>
-      <rect x="17" y="8" width="2" height="8" fill="#92400e" />
-      <rect x="15" y="6" width="6" height="2" fill="#cbd5e1" />
-      <rect x="14" y="7" width="2" height="2" fill="#94a3b8" />
-      <rect x="20" y="7" width="2" height="2" fill="#94a3b8" />
-    </g>
-  </svg>
-);
+
 
 const RarityBadge = ({ tier, isValid }) => {
   if (isValid === false) {
