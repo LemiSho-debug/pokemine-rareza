@@ -2074,17 +2074,18 @@ export default function App() {
                     : null;
 
                 const rarityTier =
-                  result?.rarityTier ||
-                  (String(result?.tier || '').toUpperCase().includes('LEGEND')
-                    ? 'legendary'
-                    : String(result?.tier || '').toUpperCase().includes('ÉPIC') ||
-                        String(result?.tier || '').toUpperCase().includes('EPIC')
-                      ? 'epic'
-                      : String(result?.tier || '').toUpperCase().includes('RAR')
-                        ? 'rare'
-                        : lastPts > 0
-                          ? 'common'
-                          : null);
+  roomData.status === 'revealed' && result?.isValid
+    ? result?.rarityTier ||
+      (String(result?.tier || '').toUpperCase().includes('LEGEND')
+        ? 'legendary'
+        : String(result?.tier || '').toUpperCase().includes('ÉPIC') ||
+            String(result?.tier || '').toUpperCase().includes('EPIC')
+          ? 'epic'
+          : String(result?.tier || '').toUpperCase().includes('RAR')
+            ? 'rare'
+            : 'common')
+    : null;
+
 
                 return (
                   <div key={p.id} className="flex flex-col gap-1.5">
