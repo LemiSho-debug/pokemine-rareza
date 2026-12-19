@@ -603,14 +603,6 @@ function findClosestPokemon(slug, indexList) {
   return bestDist <= maxAllowed ? best : null;
 }
 
-function getGeologicalLayer(score = 0) {
-  if (score >= 80) return { name: 'MAGMA', className: 'shaft-magma', border: 'border-orange-500' };
-  if (score >= 56) return { name: 'OBSIDIANA', className: 'shaft-obsidian', border: 'border-purple-500' };
-  if (score >= 36) return { name: 'PIZARRA', className: 'shaft-deepslate', border: 'border-slate-500' };
-  if (score >= 16) return { name: 'ROCA', className: 'shaft-stone', border: 'border-stone-500' };
-  return { name: 'TIERRA', className: 'shaft-dirt', border: 'border-amber-800' };
-}
-
 const pokemonDetailsCache = new Map();
 
 async function fetchPokemonDetails(nameOrSlug) {
@@ -832,34 +824,6 @@ function calculateRarityScore(details, duplicateCount) {
     penalized,
   };
 }
-
-// ==========================================
-// 5. SUBCOMPONENTES DE UI PIXEL-ART
-// ==========================================
-const RarityBadge = ({ tier, isValid }) => {
-  if (isValid === false) {
-    return (
-      <span className="inline-block px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border-2 border-red-900 bg-red-600 text-white shadow-[0_2px_0_#000]">
-        INVÁLIDO
-      </span>
-    );
-  }
-  const styles = {
-    COMÚN: 'bg-emerald-600 border-emerald-950 text-emerald-50',
-    RARO: 'bg-sky-600 border-sky-950 text-sky-50',
-    ÉPICO: 'bg-purple-600 border-purple-950 text-purple-50',
-    LEGENDARIO: 'bg-amber-500 border-amber-950 text-amber-950',
-  };
-  return (
-    <span
-      className={`inline-block px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border-2 shadow-[0_2px_0_#000] ${
-        styles[tier] || styles.COMÚN
-      }`}
-    >
-      {tier || 'COMÚN'}
-    </span>
-  );
-};
 
 // ==========================================
 // 6. COMPONENTE PRINCIPAL
@@ -1179,16 +1143,17 @@ export default function App() {
     const unreadyBots = Object.values(roomData.players || {}).filter((p) => p.isBot && !p.ready);
     if (unreadyBots.length === 0) return;
 
+    const currentRoundSnap = roomData.currentRound;
     const maxDelayMs = timerDuration > 0 ? Math.max(2000, (timerDuration - 2) * 1000) : 5000;
     const timers = unreadyBots.map((bot) => {
       const delay = 1500 + Math.floor(Math.random() * Math.max(1000, maxDelayMs - 1500));
       return setTimeout(async () => {
         const pick = await pickBotGuessForPrompt(roomData.currentPrompt);
         setRoomData((prev) => {
-          if (!prev || prev.status !== 'playing' || prev.currentRound !== roomData.currentRound) {
+          if (!prev || prev.status !== 'playing' || prev.currentRound !== currentRoundSnap) {
             return prev;
           }
-          if (prev.players?.[bot.id]?.ready) return prev;
+          if (!prev.players?.[bot.id] || prev.players[bot.id].ready) return prev;
           return {
             ...prev,
             players: {
@@ -1549,8 +1514,10 @@ export default function App() {
     if (!isHost || !canReveal) return;
     setIsRevealing(true);
     setValidationError('');
+
+    const sourcePlayers = roomData.players || {};
     const nextPlayers = Object.fromEntries(
-      Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+      Object.entries(sourcePlayers).map(([id, p]) => [id, { ...p }])
     );
     const counts = {};
     const detailsMap = {};
@@ -1574,6 +1541,7 @@ export default function App() {
           pokemonName: p.guess ? formatPokemonName(p.guess) : 'Sin respuesta',
           sprite: '',
           tier: 'COMÚN',
+          rarityTier: 'common',
           blocksEarned: 0,
           isValid: false,
           penalized: false,
@@ -1586,26 +1554,38 @@ export default function App() {
       const isValid = validateAgainstPrompt(d, roomData.currentPrompt);
       const rarity = calculateRarityScore(d, counts[d.name] || 1);
       const earned = isValid ? rarity.finalBlocks : 0;
+
+      const tierUpper = String(rarity?.tier || '').toUpperCase();
+      const rarityTier = tierUpper.includes('LEGEND')
+        ? 'legendary'
+        : tierUpper.includes('ÉPIC') || tierUpper.includes('EPIC')
+          ? 'epic'
+          : tierUpper.includes('RARO') || tierUpper.includes('RARE')
+            ? 'rare'
+            : 'common';
+
       const minFloor = isValid
-        ? String(rarity?.tier || '').toUpperCase().includes('LEGEND') ? 35
-          : String(rarity?.tier || '').toUpperCase().includes('ÉPIC') || String(rarity?.tier || '').toUpperCase().includes('EPIC') ? 20
-          : String(rarity?.tier || '').toUpperCase().includes('RARO') || String(rarity?.tier || '').toUpperCase().includes('RARE') ? 12
+        ? rarityTier === 'legendary' ? 35
+          : rarityTier === 'epic' ? 20
+          : rarityTier === 'rare' ? 12
           : 5
         : 0;
       const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
 
+      p.score = (Number(p.score) || 0) + finalEarned;
       p.roundResult = {
         pokemonSlug: d.name,
         pokemonName: d.displayName,
         sprite: d.sprite,
         tier: rarity.tier,
+        rarityTier,
         baseBlocks: rarity.baseBlocks,
         blocksEarned: finalEarned,
+        points: finalEarned,
         isValid,
         penalized: rarity.penalized,
         overridden: false,
       };
-      p.score = (p.score || 0) + finalEarned;
 
       roundRecords.push({
         playerName: p.name,
@@ -1649,15 +1629,16 @@ export default function App() {
     const p = nextPlayers[playerId];
     if (!p?.roundResult) return;
 
-    const prevEarned = p.roundResult.blocksEarned || 0;
-    const newEarned = forceValid ? p.roundResult.baseBlocks || 8 : 0;
+    const prevEarned = Number(p.roundResult.blocksEarned) || 0;
+    const newEarned = forceValid ? Number(p.roundResult.baseBlocks) || 8 : 0;
     const diff = newEarned - prevEarned;
 
-    p.score = Math.max(0, (p.score || 0) + diff);
+    p.score = Math.max(0, (Number(p.score) || 0) + diff);
     p.roundResult = {
       ...p.roundResult,
       isValid: forceValid,
       blocksEarned: newEarned,
+      points: newEarned,
       overridden: true,
     };
 
@@ -1752,59 +1733,6 @@ export default function App() {
             repeating-linear-gradient(0deg, #292524 0px, #292524 16px, #231f1e 16px, #231f1e 32px),
             repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 16px, transparent 16px, transparent 32px);
         }
-        .shaft-dirt {
-          background-color: #5c3a21;
-          background-image:
-            radial-gradient(#4a2e19 20%, transparent 21%),
-            radial-gradient(#71482b 16%, transparent 17%);
-          background-size: 24px 24px;
-          background-position: 0 0, 12px 12px;
-        }
-        .shaft-stone {
-          background-color: #374151;
-          background-image:
-            radial-gradient(#4b5563 18%, transparent 19%),
-            radial-gradient(#1f2937 18%, transparent 19%),
-            radial-gradient(#fbbf24 10%, transparent 12%),
-            radial-gradient(#38bdf8 8%, transparent 10%);
-          background-size: 28px 28px, 28px 28px, 74px 74px, 92px 92px;
-          background-position: 0 0, 14px 14px, 12px 24px, 48px 10px;
-        }
-        .shaft-deepslate {
-          background-color: #1e293b;
-          background-image:
-            radial-gradient(#334155 18%, transparent 19%),
-            radial-gradient(#0f172a 20%, transparent 21%),
-            radial-gradient(#22d3ee 8%, transparent 10%);
-          background-size: 24px 24px, 24px 24px, 80px 80px;
-          background-position: 0 0, 12px 12px, 24px 18px;
-        }
-        .shaft-obsidian {
-          background-color: #170f2b;
-          background-image:
-            radial-gradient(#2e1065 20%, transparent 21%),
-            radial-gradient(#a855f7 8%, transparent 10%);
-          background-size: 26px 26px, 76px 76px;
-          background-position: 0 0, 16px 20px;
-        }
-        .shaft-magma {
-          background-color: #450a0a;
-          background-image:
-            radial-gradient(#ea580c 14%, transparent 16%),
-            radial-gradient(#facc15 6%, transparent 8%);
-          background-size: 32px 32px, 64px 64px;
-          background-position: 0 0, 18px 14px;
-        }
-        @keyframes digBounce {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(6px); }
-        }
-        .animate-dig-bounce { animation: digBounce 0.35s ease-in-out infinite; }
-        @keyframes pickaxeSwing {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(35deg); }
-        }
-        .animate-pickaxe-swing { animation: pickaxeSwing 0.35s ease-in-out infinite; }
         @keyframes shakeX {
           0%, 100% { transform: translateX(0); }
           20% { transform: translateX(-6px); }
@@ -2229,7 +2157,7 @@ export default function App() {
                 const isMe = p.id === myId;
                 const result = p.roundResult;
 
-                const lastPts = result?.points ?? result?.blocksEarned ?? 0;
+                const lastPts = Number(result?.blocksEarned ?? result?.points ?? 0);
                 const isRevealed = roomData.status === 'revealed' || Boolean(result?.pokemonName);
                 const spriteUrl = result?.sprite || result?.image || null;
                 const resultStatus =
@@ -2238,27 +2166,19 @@ export default function App() {
                       ? 'success'
                       : 'fail'
                     : null;
-                const rawRarity = String(
-                  result?.rarity || result?.tier || result?.rarityTier || result?.rarity_tier || ''
-                )
-                  .trim()
-                  .toLowerCase();
 
-                const rarityTier = rawRarity
-                  ? rawRarity.includes('legend')
+                const rarityTier =
+                  result?.rarityTier ||
+                  (String(result?.tier || '').toUpperCase().includes('LEGEND')
                     ? 'legendary'
-                    : rawRarity.includes('epic') || rawRarity.includes('épic')
+                    : String(result?.tier || '').toUpperCase().includes('ÉPIC') ||
+                        String(result?.tier || '').toUpperCase().includes('EPIC')
                       ? 'epic'
-                      : rawRarity.includes('rare') || rawRarity.includes('rar')
+                      : String(result?.tier || '').toUpperCase().includes('RAR')
                         ? 'rare'
-                        : 'common'
-                  : lastPts >= 17
-                    ? 'epic'
-                    : lastPts >= 12
-                      ? 'rare'
-                      : lastPts > 0
-                        ? 'common'
-                        : null;
+                        : lastPts > 0
+                          ? 'common'
+                          : null);
 
                 return (
                   <div key={p.id} className="flex flex-col gap-1.5">
@@ -2268,9 +2188,9 @@ export default function App() {
                         name: `${p.name}${p.id === roomData.hostId ? ' ★' : ''}${isMe ? ' (tú)' : ''}`,
                         colorId: p.color || c?.id || 'red',
                       }}
-                      score={p.score || 0}
+                      score={Number(p.score) || 0}
                       lastPoints={lastPts}
-                      isDigging={roomData.status === 'revealed' && (result?.blocksEarned || 0) > 0}
+                      isDigging={roomData.status === 'revealed' && lastPts > 0}
                       resultStatus={resultStatus}
                       rarityTier={rarityTier}
                       revealed={isRevealed}
