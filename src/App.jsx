@@ -265,29 +265,12 @@ const PROMPTS_BANK = [
 ];
 
 const getPromptFamily = (ruleType) => {
-  if (ruleType === 'type' || ruleType === 'exact_types' || ruleType === 'dual_type' || ruleType === 'mono_type') {
-    return 'types';
-  }
-  if (ruleType === 'region' || ruleType === 'region_range' || ruleType === 'gen') {
-    return 'regions_gens';
-  }
-  if (ruleType === 'weight_gt' || ruleType === 'weight_lt' || ruleType === 'weight_between') {
-    return 'weight';
-  }
-  if (ruleType === 'height_gt' || ruleType === 'height_lt' || ruleType === 'height_between') {
-    return 'height';
-  }
+  if (ruleType === 'type' || ruleType === 'exact_types' || ruleType === 'dual_type' || ruleType === 'mono_type') return 'types';
+  if (ruleType === 'region' || ruleType === 'region_range' || ruleType === 'gen') return 'regions_gens';
+  if (ruleType === 'weight_gt' || ruleType === 'weight_lt' || ruleType === 'weight_between') return 'weight';
+  if (ruleType === 'height_gt' || ruleType === 'height_lt' || ruleType === 'height_between') return 'height';
   if (
-    ruleType === 'legendary' ||
-    ruleType === 'mythical' ||
-    ruleType === 'baby' ||
-    ruleType === 'mega' ||
-    ruleType === 'starter' ||
-    ruleType === 'fossil' ||
-    ruleType === 'eeveelution' ||
-    ruleType === 'pseudo' ||
-    ruleType === 'paradox' ||
-    ruleType === 'ultra_beast'
+    ['legendary', 'mythical', 'baby', 'mega', 'starter', 'fossil', 'eeveelution', 'pseudo', 'paradox', 'ultra_beast'].includes(ruleType)
   ) {
     return 'categories';
   }
@@ -297,28 +280,19 @@ const getPromptFamily = (ruleType) => {
 const pickNextPrompt = (usedIds = [], lastRuleType = null) => {
   let pool = PROMPTS_BANK.filter((p) => !usedIds.includes(p.id));
   if (pool.length === 0) pool = [...PROMPTS_BANK];
-
   const lastFamily = lastRuleType ? getPromptFamily(lastRuleType) : null;
   const diversePool = lastFamily
     ? pool.filter((p) => getPromptFamily(p.ruleType) !== lastFamily && p.ruleType !== lastRuleType)
     : pool;
-
-  const fallbackPool = lastRuleType
-    ? pool.filter((p) => p.ruleType !== lastRuleType)
-    : pool;
-
-  const finalPool =
-    diversePool.length > 0 ? diversePool : fallbackPool.length > 0 ? fallbackPool : pool;
-
+  const fallbackPool = lastRuleType ? pool.filter((p) => p.ruleType !== lastRuleType) : pool;
+  const finalPool = diversePool.length > 0 ? diversePool : fallbackPool.length > 0 ? fallbackPool : pool;
   return finalPool[Math.floor(Math.random() * finalPool.length)];
 };
 
 const generateRoomCode = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
-  for (let i = 0; i < 5; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
 };
 
@@ -349,7 +323,6 @@ function getMineZoneState(score = 0) {
   const progress = next
     ? Math.max(0, Math.min(1, (score - current.minScore) / (next.minScore - current.minScore)))
     : 1;
-
   return { zone: current, nextZone: next || null, progress, index };
 }
 
@@ -364,30 +337,16 @@ function getBlocksEquivalent(score = 0) {
 }
 
 const MinerSprite = ({ colorId = 'red', isDigging = false, intensity = null }) => {
-  const palette =
-    MINER_COLORS.find((c) => c.id === colorId) || {
-      hat: '#ef4444',
-      shirt: '#3b82f6',
-    };
-
+  const palette = MINER_COLORS.find((c) => c.id === colorId) || { hat: '#ef4444', shirt: '#3b82f6' };
   const hitCount = intensity?.hits ?? 2;
   const durationMs = intensity?.glow === 'epic' ? 210 : 260;
 
   return (
     <div
       className="relative inline-flex items-center justify-center pixelated"
-      style={{
-        '--hit-count': hitCount,
-        '--hit-duration': `${durationMs}ms`,
-      }}
+      style={{ '--hit-count': hitCount, '--hit-duration': `${durationMs}ms` }}
     >
-      <svg
-        width="56"
-        height="56"
-        viewBox="0 0 16 16"
-        shapeRendering="crispEdges"
-        aria-label="Minero pixelado"
-      >
+      <svg width="56" height="56" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-label="Minero pixelado">
         <rect x="4" y="15" width="8" height="1" fill="rgba(0,0,0,0.45)" />
         <rect x="5" y="1" width="6" height="2" fill={palette.hat} />
         <rect x="4" y="3" width="8" height="1" fill={palette.hat} />
@@ -423,7 +382,6 @@ const MinerLane = ({
   const { zone, nextZone, progress } = getMineZoneState(score);
   const intensity = getDigIntensity(lastPoints || score);
   const blocks = getBlocksEquivalent(score);
-
   const tunnelHeight = Math.min(148, 24 + blocks * 14);
   const zoneShift = Math.round(progress * 32);
   const slotCount = 6;
@@ -488,21 +446,12 @@ const MinerLane = ({
       <div className="relative z-10 flex flex-col items-center justify-center my-2 gap-1.5">
         <div className="w-14 h-14 rounded border-2 border-slate-900 bg-slate-950/80 flex items-center justify-center shadow-inner overflow-hidden">
           {revealed && spriteUrl ? (
-            <img
-              src={spriteUrl}
-              alt={player?.name || 'Pokémon'}
-              className="w-12 h-12 pixelated object-contain"
-            />
+            <img src={spriteUrl} alt={player?.name || 'Pokémon'} className="w-12 h-12 pixelated object-contain" />
           ) : (
             <span className="pixel-font text-base text-amber-300">?</span>
           )}
         </div>
-
-        <MinerSprite
-          colorId={player?.colorId || 'red'}
-          isDigging={isDigging}
-          intensity={intensity}
-        />
+        <MinerSprite colorId={player?.colorId || 'red'} isDigging={isDigging} intensity={intensity} />
       </div>
 
       <div className="relative z-10 space-y-1.5">
@@ -517,13 +466,7 @@ const MinerLane = ({
                   : active
                     ? 'bg-emerald-400 border-emerald-200'
                     : 'bg-slate-950/65 border-slate-700/80';
-
-            return (
-              <div
-                key={idx}
-                className={`h-2.5 rounded-[2px] border transition-colors ${slotColor}`}
-              />
-            );
+            return <div key={idx} className={`h-2.5 rounded-[2px] border transition-colors ${slotColor}`} />;
           })}
         </div>
 
@@ -571,11 +514,7 @@ function levenshtein(a, b) {
   for (let i = 1; i <= s.length; i++) {
     for (let j = 1; j <= t.length; j++) {
       const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
-      );
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
       if (i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) {
         dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
       }
@@ -588,7 +527,6 @@ function findClosestPokemon(slug, indexList) {
   if (!slug || !indexList?.length) return null;
   const exact = indexList.find((p) => p.name === slug);
   if (exact) return exact.name;
-
   let best = null;
   let bestDist = Infinity;
   for (const item of indexList) {
@@ -608,9 +546,7 @@ const pokemonDetailsCache = new Map();
 async function fetchPokemonDetails(nameOrSlug) {
   const key = normalizeText(nameOrSlug);
   if (!key) return null;
-  if (pokemonDetailsCache.has(key)) {
-    return pokemonDetailsCache.get(key);
-  }
+  if (pokemonDetailsCache.has(key)) return pokemonDetailsCache.get(key);
 
   try {
     const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(key)}`);
@@ -624,13 +560,33 @@ async function fetchPokemonDetails(nameOrSlug) {
       capture_rate: 45,
       color: { name: 'unknown' },
       generation: { name: 'generation-i' },
+      varieties: [],
     };
+    const regionalSprites = {};
 
     try {
       if (data.species?.url) {
         const spRes = await fetch(data.species.url);
         if (spRes.ok) {
           speciesData = await spRes.json();
+          const vars = speciesData.varieties || [];
+          for (const v of vars) {
+            const vName = v.pokemon?.name || '';
+            for (const reg of ['alola', 'galar', 'hisui', 'paldea']) {
+              if (vName.endsWith(`-${reg}`) && v.pokemon?.url) {
+                try {
+                  const vRes = await fetch(v.pokemon.url);
+                  if (vRes.ok) {
+                    const vData = await vRes.json();
+                    regionalSprites[reg] =
+                      vData.sprites?.front_default ||
+                      vData.sprites?.other?.['official-artwork']?.front_default ||
+                      '';
+                  }
+                } catch (_) {}
+              }
+            }
+          }
         }
       }
     } catch (_) {}
@@ -650,6 +606,7 @@ async function fetchPokemonDetails(nameOrSlug) {
       height: data.height || 0,
       color: speciesData.color?.name || 'unknown',
       sprite,
+      regionalSprites,
       generation: GEN_MAP[speciesData.generation?.name] || 1,
       captureRate: speciesData.capture_rate ?? 45,
       isLegendary: !!speciesData.is_legendary,
@@ -697,17 +654,11 @@ function validateAgainstPrompt(details, prompt) {
   if (prompt.ruleType === 'mythical') return details.isMythical;
   if (prompt.ruleType === 'baby') return details.isBaby;
   if (prompt.ruleType === 'mega') {
-    return (
-      details.name.includes('-mega') ||
-      (details.varieties || []).some((v) => v.includes('-mega'))
-    );
+    return details.name.includes('-mega') || (details.varieties || []).some((v) => v.includes('-mega'));
   }
   if (prompt.ruleType === 'region') {
     const suffix = `-${prompt.value}`;
-    return (
-      details.name.includes(suffix) ||
-      (details.varieties || []).some((v) => v.includes(suffix))
-    );
+    return details.name.includes(suffix) || (details.varieties || []).some((v) => v.includes(suffix));
   }
   if (prompt.ruleType === 'weight_gt') return details.weight > prompt.value;
   if (prompt.ruleType === 'weight_lt') return details.weight < prompt.value;
@@ -721,25 +672,15 @@ function validateAgainstPrompt(details, prompt) {
     const hasForm = (details.varieties || []).some((v) => v.includes(`-${prompt.value}`));
     return inRange || hasForm;
   }
-  if (prompt.ruleType === 'weight_between') {
-    return details.weight >= prompt.min && details.weight <= prompt.max;
-  }
-  if (prompt.ruleType === 'height_between') {
-    return details.height >= prompt.min && details.height <= prompt.max;
-  }
+  if (prompt.ruleType === 'weight_between') return details.weight >= prompt.min && details.weight <= prompt.max;
+  if (prompt.ruleType === 'height_between') return details.height >= prompt.min && details.height <= prompt.max;
   if (prompt.ruleType === 'exact_types') {
     const target = prompt.value || [];
     return details.types.length === target.length && target.every((t) => details.types.includes(t));
   }
-  if (prompt.ruleType === 'starts_with') {
-    return details.name.startsWith(prompt.value);
-  }
-  if (prompt.ruleType === 'starter') {
-    return STARTER_FAMILY.has(details.name.split('-')[0]);
-  }
-  if (prompt.ruleType === 'fossil') {
-    return FOSSIL_POKEMON.has(details.name.split('-')[0]);
-  }
+  if (prompt.ruleType === 'starts_with') return details.name.startsWith(prompt.value);
+  if (prompt.ruleType === 'starter') return STARTER_FAMILY.has(details.name.split('-')[0]);
+  if (prompt.ruleType === 'fossil') return FOSSIL_POKEMON.has(details.name.split('-')[0]);
   if (prompt.ruleType === 'eeveelution') {
     return ['vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'].includes(details.name);
   }
@@ -756,15 +697,11 @@ function validateAgainstPrompt(details, prompt) {
   if (prompt.ruleType === 'ultra_beast') {
     return ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela', 'kartana', 'guzzlord', 'poipole', 'naganadel', 'stakataka', 'blacephalon'].includes(details.name);
   }
-
   return true;
 }
 
 function calculateRarityScore(details, duplicateCount) {
-  if (!details) {
-    return { tier: 'COMÚN', baseBlocks: 0, finalBlocks: 0, penalized: false };
-  }
-
+  if (!details) return { tier: 'COMÚN', baseBlocks: 0, finalBlocks: 0, penalized: false };
   const baseName = details.name.split('-')[0];
   let score = 0;
 
@@ -781,7 +718,6 @@ function calculateRarityScore(details, duplicateCount) {
 
     if (details.isLegendary || details.isMythical) score -= 18;
     if (details.isBaby) score += 10;
-
     if (
       details.name.includes('-alola') ||
       details.name.includes('-galar') ||
@@ -790,17 +726,11 @@ function calculateRarityScore(details, duplicateCount) {
     ) {
       score += 18;
     }
-
     if (details.captureRate <= 45) score -= 8;
     else if (details.captureRate >= 190) score += 10;
   }
 
-  let tierIndex = 0;
-  if (score >= 78) tierIndex = 3;
-  else if (score >= 58) tierIndex = 2;
-  else if (score >= 34) tierIndex = 1;
-  else tierIndex = 0;
-
+  let tierIndex = score >= 78 ? 3 : score >= 58 ? 2 : score >= 34 ? 1 : 0;
   let penalized = false;
   if (duplicateCount > 1) {
     tierIndex = Math.max(0, tierIndex - 1);
@@ -813,21 +743,11 @@ function calculateRarityScore(details, duplicateCount) {
     { tier: 'ÉPICO', blocks: 16 },
     { tier: 'LEGENDARIO', blocks: 20 },
   ];
-
   const chosen = TIERS[tierIndex];
   const finalBlocks = penalized ? Math.max(4, chosen.blocks - 4) : chosen.blocks;
 
-  return {
-    tier: chosen.tier,
-    baseBlocks: chosen.blocks,
-    finalBlocks,
-    penalized,
-  };
+  return { tier: chosen.tier, baseBlocks: chosen.blocks, finalBlocks, penalized };
 }
-
-// ==========================================
-// 6. COMPONENTE PRINCIPAL
-// ==========================================
 export default function App() {
   const [user, setUser] = useState(null);
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -858,7 +778,6 @@ export default function App() {
   const synthCtxRef = useRef(null);
   const synthTimerRef = useRef(null);
   const synthGainRef = useRef(null);
-  const usingSynthRef = useRef(false);
 
   const searchRef = useRef(null);
   const autoRevealTriggeredRef = useRef(false);
@@ -908,7 +827,6 @@ export default function App() {
       clearInterval(synthTimerRef.current);
       synthTimerRef.current = null;
     }
-    usingSynthRef.current = false;
   }, []);
 
   const startSynth = useCallback(() => {
@@ -931,7 +849,6 @@ export default function App() {
       294, 349, 440, 349, 494, 440, 349, 294,
     ];
     let step = 0;
-    usingSynthRef.current = true;
     synthTimerRef.current = setInterval(() => {
       const osc = ctx.createOscillator();
       const noteGain = ctx.createGain();
@@ -993,7 +910,7 @@ export default function App() {
     if (prompt.ruleType === 'mythical') return `${details.displayName} no es un Pokémon Singular (Mítico).`;
     if (prompt.ruleType === 'baby') return `${details.displayName} no es un Pokémon Bebé.`;
     if (prompt.ruleType === 'mega') return `${details.displayName} no es una Megaevolución.`;
-    if (prompt.ruleType === 'region') return `${details.displayName} no es una ${prompt.label}.`;
+    if (prompt.ruleType === 'region') return `${details.displayName} no tiene una ${prompt.label}.`;
     if (prompt.ruleType === 'weight_gt') {
       return `${details.displayName} pesa ${(details.weight / 10).toFixed(1)} kg (necesita más de ${prompt.value / 10} kg).`;
     }
@@ -1138,6 +1055,32 @@ export default function App() {
     return () => clearInterval(interval);
   }, [roomData?.status, roomData?.currentRound, roomData?.roundStartedAt, timerDuration, allPlayersReady]);
 
+  const pickBotGuessForPrompt = async (prompt) => {
+    const regionalSamples = {
+      alola: ['meowth', 'vulpix', 'sandshrew', 'raichu', 'exeggutor'],
+      galar: ['meowth', 'ponyta', 'farfetchd', 'weezing', 'corsola'],
+      hisui: ['growlithe', 'voltorb', 'qwilfish', 'zorua', 'sliggoo'],
+      paldea: ['wooper', 'tauros'],
+    };
+    if (prompt?.ruleType === 'region' && regionalSamples[prompt.value]) {
+      const pool = regionalSamples[prompt.value];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const typeSamples = {
+      ice: ['dewgong', 'lapras', 'snom', 'glaceon', 'cryogonal', 'eiscue', 'bergmite', 'articuno', 'beartic'],
+      fire: ['charizard', 'heatmor', 'arcanine', 'cinderace', 'torkoal', 'slugma', 'litwick', 'magmar'],
+      water: ['gyarados', 'lumineon', 'luvdisc', 'mudkip', 'finneon', 'quagsire', 'basculin', 'seaking'],
+      grass: ['bulbasaur', 'maractus', 'sunflora', 'sunkern', 'gossifleur', 'cherrim', 'sceptile'],
+      electric: ['pikachu', 'dedenne', 'pincurchin', 'emolga', 'togedemaru', 'luxray', 'raichu'],
+      bug: ['snom', 'volcarona', 'mothim', 'kricketune', 'durant', 'scizor', 'ledian', 'ariados'],
+    };
+    const pool = typeSamples[prompt?.value] || [
+      'pikachu', 'lapras', 'dewgong', 'snom', 'maractus', 'cryogonal',
+      'dunsparce', 'qwilfish', 'gengar', 'lucario', 'stunfisk', 'eiscue',
+    ];
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+
   useEffect(() => {
     if (!isLocalBotMode || !roomData || roomData.status !== 'playing') return;
     const unreadyBots = Object.values(roomData.players || {}).filter((p) => p.isBot && !p.ready);
@@ -1145,8 +1088,8 @@ export default function App() {
 
     const currentRoundSnap = roomData.currentRound;
     const maxDelayMs = timerDuration > 0 ? Math.max(2000, (timerDuration - 2) * 1000) : 5000;
-    const timers = unreadyBots.map((bot) => {
-      const delay = 1500 + Math.floor(Math.random() * Math.max(1000, maxDelayMs - 1500));
+    const timers = unreadyBots.map((bot, idx) => {
+      const delay = 1400 + idx * 450 + Math.floor(Math.random() * Math.max(400, maxDelayMs - 1800));
       return setTimeout(async () => {
         const pick = await pickBotGuessForPrompt(roomData.currentPrompt);
         setRoomData((prev) => {
@@ -1207,8 +1150,18 @@ export default function App() {
   const persistRoomUpdate = async (updater) => {
     if (isLocalBotMode) {
       setRoomData((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
-        return { ...prev, ...next };
+        const clonedPlayers = Object.fromEntries(
+          Object.entries(prev?.players || {}).map(([id, p]) => [id, { ...p }])
+        );
+        const base = { ...prev, players: clonedPlayers };
+        const next = typeof updater === 'function' ? updater(base) : updater;
+        return {
+          ...prev,
+          ...next,
+          players: Object.fromEntries(
+            Object.entries(next?.players || clonedPlayers).map(([id, p]) => [id, { ...p }])
+          ),
+        };
       });
       return;
     }
@@ -1221,14 +1174,8 @@ export default function App() {
   };
 
   const handleCreateRoom = async () => {
-    if (!playerName.trim()) {
-      showToast('Escribe tu nombre de entrenador.');
-      return;
-    }
-    if (!user || !db) {
-      showToast('Esperando conexión con el servidor...');
-      return;
-    }
+    if (!playerName.trim()) return showToast('Escribe tu nombre de entrenador.');
+    if (!user || !db) return showToast('Esperando conexión con el servidor...');
     const code = generateRoomCode();
     const initialRoom = {
       code,
@@ -1236,13 +1183,7 @@ export default function App() {
       status: 'lobby',
       currentRound: 1,
       roundStartedAt: null,
-      settings: {
-        totalRounds: 7,
-        timerSec: 30,
-        antiRepeat: true,
-        strictValidation: true,
-        autoReveal: false,
-      },
+      settings: { totalRounds: 7, timerSec: 30, antiRepeat: true, strictValidation: true, autoReveal: false },
       usedPokemon: [],
       currentPrompt: PROMPTS_BANK[0],
       players: {
@@ -1260,63 +1201,36 @@ export default function App() {
       },
       history: [],
     };
-    try {
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code);
-      await setDoc(roomRef, initialRoom);
-      setIsLocalBotMode(false);
-      setActiveRoomCode(code);
-    } catch (err) {
-      console.error(err);
-      showToast('No se pudo crear la sala.');
-    }
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code), initialRoom);
+    setIsLocalBotMode(false);
+    setActiveRoomCode(code);
   };
 
   const handleJoinRoom = async () => {
-    if (!playerName.trim()) {
-      showToast('Escribe tu nombre de entrenador.');
-      return;
-    }
+    if (!playerName.trim()) return showToast('Escribe tu nombre de entrenador.');
     const code = roomCodeInput.trim().toUpperCase();
-    if (!code) {
-      showToast('Ingresa un código de sala.');
-      return;
-    }
-    if (!user || !db) {
-      showToast('Esperando conexión...');
-      return;
-    }
-    try {
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code);
-      const snap = await getDoc(roomRef);
-      if (!snap.exists()) {
-        showToast('No se encontró una sala con ese código.');
-        return;
-      }
-      const data = snap.data();
-      const count = Object.keys(data.players || {}).length;
-      if (count >= 6 && !data.players?.[user.uid]) {
-        showToast('Sala llena (6/6 jugadores).');
-        return;
-      }
-      await updateDoc(roomRef, {
-        [`players.${user.uid}`]: {
-          id: user.uid,
-          name: playerName.trim(),
-          color: selectedColor,
-          isBot: false,
-          score: data.players?.[user.uid]?.score || 0,
-          joinedAt: Date.now(),
-          guess: null,
-          ready: false,
-          roundResult: null,
-        },
-      });
-      setIsLocalBotMode(false);
-      setActiveRoomCode(code);
-    } catch (err) {
-      console.error(err);
-      showToast('Error al unirse a la sala.');
-    }
+    if (!code || !user || !db) return;
+    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code);
+    const snap = await getDoc(roomRef);
+    if (!snap.exists()) return showToast('No se encontró una sala con ese código.');
+    const data = snap.data();
+    const count = Object.keys(data.players || {}).length;
+    if (count >= 6 && !data.players?.[user.uid]) return showToast('Sala llena (6/6 jugadores).');
+    await updateDoc(roomRef, {
+      [`players.${user.uid}`]: {
+        id: user.uid,
+        name: playerName.trim(),
+        color: selectedColor,
+        isBot: false,
+        score: data.players?.[user.uid]?.score || 0,
+        joinedAt: Date.now(),
+        guess: null,
+        ready: false,
+        roundResult: null,
+      },
+    });
+    setIsLocalBotMode(false);
+    setActiveRoomCode(code);
   };
 
   const handleStartBotMode = () => {
@@ -1348,7 +1262,6 @@ export default function App() {
         roundResult: null,
       };
     }
-
     setIsLocalBotMode(true);
     setActiveRoomCode('BOTS');
     setRoomData({
@@ -1357,13 +1270,7 @@ export default function App() {
       status: 'lobby',
       currentRound: 1,
       roundStartedAt: null,
-      settings: {
-        totalRounds: 7,
-        timerSec: 30,
-        antiRepeat: true,
-        strictValidation: true,
-        autoReveal: false,
-      },
+      settings: { totalRounds: 7, timerSec: 30, antiRepeat: true, strictValidation: true, autoReveal: false },
       usedPokemon: [],
       currentPrompt: PROMPTS_BANK[0],
       players,
@@ -1371,35 +1278,17 @@ export default function App() {
     });
   };
 
-  const pickBotGuessForPrompt = async (prompt) => {
-    const typeSamples = {
-      ice: ['dewgong', 'lapras', 'snom', 'glaceon', 'cryogonal', 'eiscue', 'bergmite', 'articuno', 'beartic'],
-      fire: ['charizard', 'heatmor', 'arcanine', 'cinderace', 'torkoal', 'slugma', 'litwick', 'magmar'],
-      water: ['gyarados', 'lumineon', 'luvdisc', 'mudkip', 'finneon', 'quagsire', 'basculin', 'seaking'],
-      grass: ['bulbasaur', 'maractus', 'sunflora', 'sunkern', 'gossifleur', 'cherrim', 'sceptile'],
-      electric: ['pikachu', 'dedenne', 'pincurchin', 'emolga', 'togedemaru', 'luxray', 'raichu'],
-      bug: ['snom', 'volcarona', 'mothim', 'kricketune', 'durant', 'scizor', 'ledian', 'ariados'],
-    };
-    const pool = typeSamples[prompt?.value] || [
-      'pikachu', 'lapras', 'dewgong', 'snom', 'maractus', 'cryogonal',
-      'dunsparce', 'qwilfish', 'gengar', 'lucario', 'stunfisk', 'eiscue',
-    ];
-    return pool[Math.floor(Math.random() * pool.length)];
-  };
-
   const handleStartGame = async () => {
     const prompt = pickNextPrompt([], null);
     const nextPlayers = Object.fromEntries(
-      Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+      Object.entries(roomData.players || {}).map(([id, p]) => [
+        id,
+        { ...p, score: 0, guess: null, ready: false, roundResult: null },
+      ])
     );
-    for (const p of Object.values(nextPlayers)) {
-      p.score = 0;
-      p.guess = null;
-      p.ready = false;
-      p.roundResult = null;
-    }
     autoRevealTriggeredRef.current = false;
     setValidationError('');
+    setGuessInput('');
     await persistRoomUpdate({
       ...roomData,
       status: 'playing',
@@ -1411,38 +1300,25 @@ export default function App() {
       currentPrompt: prompt,
       players: nextPlayers,
     });
-    setGuessInput('');
   };
 
   const handleReturnToLobby = async () => {
     if (!isHost) return;
     const nextPlayers = Object.fromEntries(
-      Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+      Object.entries(roomData.players || {}).map(([id, p]) => [
+        id,
+        { ...p, guess: null, ready: false, roundResult: null },
+      ])
     );
-    for (const p of Object.values(nextPlayers)) {
-      p.guess = null;
-      p.ready = false;
-      p.roundResult = null;
-    }
     setValidationError('');
     setGuessInput('');
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'lobby',
-      players: nextPlayers,
-    });
+    await persistRoomUpdate({ ...roomData, status: 'lobby', players: nextPlayers });
   };
 
   const handleLockGuess = async (overrideName) => {
-    if (isTimeUp) {
-      triggerInputError('¡Se acabó el tiempo! Ya no puedes enviar respuesta.');
-      return;
-    }
+    if (isTimeUp) return triggerInputError('¡Se acabó el tiempo! Ya no puedes enviar respuesta.');
     const raw = (overrideName ?? guessInput).trim();
-    if (!raw) {
-      triggerInputError('Escribe el nombre de un Pokémon.');
-      return;
-    }
+    if (!raw) return triggerInputError('Escribe el nombre de un Pokémon.');
     const rawSlug = normalizeText(raw);
     setIsSubmitting(true);
     setShowSuggestions(false);
@@ -1457,25 +1333,20 @@ export default function App() {
         details = await fetchPokemonDetails(closest);
       }
     }
-
     if (!details) {
       triggerInputError(`No se encontró "${raw}" en PokéAPI.`);
       setIsSubmitting(false);
       return;
     }
 
-    if (
-      roomData.settings?.antiRepeat &&
-      (roomData.usedPokemon || []).includes(details.name)
-    ) {
+    if (roomData.settings?.antiRepeat && (roomData.usedPokemon || []).includes(details.name)) {
       triggerInputError(`¡${details.displayName} ya se usó en una ronda anterior!`);
       setIsSubmitting(false);
       return;
     }
 
     const strictOn = roomData.settings?.strictValidation !== false;
-    const isValid = validateAgainstPrompt(details, roomData.currentPrompt);
-    if (strictOn && !isValid) {
+    if (strictOn && !validateAgainstPrompt(details, roomData.currentPrompt)) {
       const reason = getValidationFailureReason(details, roomData.currentPrompt);
       triggerInputError(`¡No cumple la categoría! ${reason}`);
       setIsSubmitting(false);
@@ -1487,11 +1358,7 @@ export default function App() {
         ...prev,
         players: {
           ...prev.players,
-          [myId]: {
-            ...prev.players[myId],
-            guess: details.name,
-            ready: true,
-          },
+          [myId]: { ...prev.players[myId], guess: details.name, ready: true },
         },
       }));
     } else {
@@ -1516,13 +1383,10 @@ export default function App() {
     setValidationError('');
 
     const sourcePlayers = roomData.players || {};
-    const nextPlayers = Object.fromEntries(
-      Object.entries(sourcePlayers).map(([id, p]) => [id, { ...p }])
-    );
     const counts = {};
     const detailsMap = {};
 
-    for (const p of Object.values(nextPlayers)) {
+    for (const p of Object.values(sourcePlayers)) {
       if (!p.guess) continue;
       const d = await fetchPokemonDetails(p.guess);
       if (d) {
@@ -1533,16 +1397,20 @@ export default function App() {
 
     const newlyUsed = [...(roomData.usedPokemon || [])];
     const roundRecords = [];
+    const finalScoreMap = {};
+    const roundResultMap = {};
 
-    for (const p of Object.values(nextPlayers)) {
+    for (const p of Object.values(sourcePlayers)) {
       const d = detailsMap[p.id];
       if (!d) {
-        p.roundResult = {
+        finalScoreMap[p.id] = Number(p.score) || 0;
+        roundResultMap[p.id] = {
           pokemonName: p.guess ? formatPokemonName(p.guess) : 'Sin respuesta',
           sprite: '',
           tier: 'COMÚN',
           rarityTier: 'common',
           blocksEarned: 0,
+          points: 0,
           isValid: false,
           penalized: false,
           overridden: false,
@@ -1553,8 +1421,6 @@ export default function App() {
       if (!newlyUsed.includes(d.name)) newlyUsed.push(d.name);
       const isValid = validateAgainstPrompt(d, roomData.currentPrompt);
       const rarity = calculateRarityScore(d, counts[d.name] || 1);
-      const earned = isValid ? rarity.finalBlocks : 0;
-
       const tierUpper = String(rarity?.tier || '').toUpperCase();
       const rarityTier = tierUpper.includes('LEGEND')
         ? 'legendary'
@@ -1565,18 +1431,19 @@ export default function App() {
             : 'common';
 
       const minFloor = isValid
-        ? rarityTier === 'legendary' ? 35
-          : rarityTier === 'epic' ? 20
-          : rarityTier === 'rare' ? 12
-          : 5
+        ? rarityTier === 'legendary' ? 35 : rarityTier === 'epic' ? 20 : rarityTier === 'rare' ? 12 : 5
         : 0;
-      const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
+      const finalEarned = isValid ? Math.max(rarity.finalBlocks, minFloor) : 0;
+      const newScore = (Number(p.score) || 0) + finalEarned;
 
-      p.score = (Number(p.score) || 0) + finalEarned;
-      p.roundResult = {
+      const regKey = roomData.currentPrompt?.ruleType === 'region' ? roomData.currentPrompt.value : null;
+      const sprite = (regKey && d.regionalSprites?.[regKey]) || d.sprite;
+
+      finalScoreMap[p.id] = newScore;
+      roundResultMap[p.id] = {
         pokemonSlug: d.name,
         pokemonName: d.displayName,
-        sprite: d.sprite,
+        sprite,
         tier: rarity.tier,
         rarityTier,
         baseBlocks: rarity.baseBlocks,
@@ -1596,13 +1463,23 @@ export default function App() {
       });
     }
 
-    await persistRoomUpdate((latest) => ({
-      ...latest,
-      status: 'revealed',
-      usedPokemon: newlyUsed,
-      players: nextPlayers,
-      history: [...(latest?.history || []), ...roundRecords],
-    }));
+    await persistRoomUpdate((latest) => {
+      const mergedPlayers = {};
+      for (const [id, p] of Object.entries(latest?.players || sourcePlayers)) {
+        mergedPlayers[id] = {
+          ...p,
+          score: finalScoreMap[id] ?? (Number(p.score) || 0),
+          roundResult: roundResultMap[id] ?? p.roundResult,
+        };
+      }
+      return {
+        ...latest,
+        status: 'revealed',
+        usedPokemon: newlyUsed,
+        players: mergedPlayers,
+        history: [...(latest?.history || []), ...roundRecords],
+      };
+    });
 
     setTimeout(() => setIsRevealing(false), 700);
   };
@@ -1622,58 +1499,45 @@ export default function App() {
 
   const handleHostOverride = async (playerId, forceValid) => {
     if (!isHost || roomData.status !== 'revealed') return;
-    const nextPlayers = Object.fromEntries(
-      Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
-    );
-
-    const p = nextPlayers[playerId];
-    if (!p?.roundResult) return;
-
-    const prevEarned = Number(p.roundResult.blocksEarned) || 0;
-    const newEarned = forceValid ? Number(p.roundResult.baseBlocks) || 8 : 0;
-    const diff = newEarned - prevEarned;
-
-    p.score = Math.max(0, (Number(p.score) || 0) + diff);
-    p.roundResult = {
-      ...p.roundResult,
-      isValid: forceValid,
-      blocksEarned: newEarned,
-      points: newEarned,
-      overridden: true,
-    };
-
-    await persistRoomUpdate((latest) => ({
-      ...latest,
-      players: nextPlayers,
-    }));
+    await persistRoomUpdate((latest) => {
+      const nextPlayers = Object.fromEntries(
+        Object.entries(latest.players || {}).map(([id, p]) => [id, { ...p }])
+      );
+      const p = nextPlayers[playerId];
+      if (!p?.roundResult) return latest;
+      const prevEarned = Number(p.roundResult.blocksEarned) || 0;
+      const newEarned = forceValid ? Number(p.roundResult.baseBlocks) || 8 : 0;
+      p.score = Math.max(0, (Number(p.score) || 0) + (newEarned - prevEarned));
+      p.roundResult = {
+        ...p.roundResult,
+        isValid: forceValid,
+        blocksEarned: newEarned,
+        points: newEarned,
+        overridden: true,
+      };
+      return { ...latest, players: nextPlayers };
+    });
   };
 
   const handleNextRound = async () => {
     if (!isHost) return;
     const total = roomData.settings?.totalRounds || 7;
     if (roomData.currentRound >= total) {
-      await persistRoomUpdate((latest) => ({
-        ...latest,
-        status: 'finished',
-      }));
+      await persistRoomUpdate((latest) => ({ ...latest, status: 'finished' }));
       return;
     }
-
     const nextRound = roomData.currentRound + 1;
     const usedIds = roomData.usedPromptIds || [];
     const nextPrompt = pickNextPrompt(usedIds, roomData.currentPrompt?.ruleType);
     const nextPlayers = Object.fromEntries(
-      Object.entries(roomData.players || {}).map(([id, p]) => [id, { ...p }])
+      Object.entries(roomData.players || {}).map(([id, p]) => [
+        id,
+        { ...p, guess: null, ready: false, roundResult: null },
+      ])
     );
-
-    for (const p of Object.values(nextPlayers)) {
-      p.guess = null;
-      p.ready = false;
-      p.roundResult = null;
-    }
-
     autoRevealTriggeredRef.current = false;
     setValidationError('');
+    setGuessInput('');
     await persistRoomUpdate((latest) => ({
       ...latest,
       status: 'playing',
@@ -1683,7 +1547,6 @@ export default function App() {
       currentPrompt: nextPrompt,
       players: nextPlayers,
     }));
-    setGuessInput('');
   };
 
   const handleCopyCode = () => {
@@ -1710,28 +1573,71 @@ export default function App() {
   };
 
   const finalStats = useMemo(() => {
-    if (!roomData?.history?.length) return { rarest: null, commonest: null };
-    const valid = roomData.history.filter((h) => h.isValid && h.blocks > 0);
+    const valid = (roomData?.history || []).filter((h) => h.isValid && h.blocks > 0);
     if (!valid.length) return { rarest: null, commonest: null };
     const sorted = [...valid].sort((a, b) => b.blocks - a.blocks);
-    return {
-      rarest: sorted[0],
-      commonest: sorted[sorted.length - 1],
-    };
+    return { rarest: sorted[0], commonest: sorted[sorted.length - 1] };
   }, [roomData?.history]);
-
   return (
     <div className="min-h-screen w-full text-slate-100 font-sans relative overflow-x-hidden mine-bg">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
-        .font-pixel { font-family: 'Press Start 2P', monospace; }
+        .font-pixel, .pixel-font { font-family: 'Press Start 2P', monospace; }
         .font-retro { font-family: 'VT323', monospace; }
+        .pixelated { image-rendering: pixelated; }
         .mine-bg {
           background-color: #1c1917;
           background-image:
             linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.55)),
             repeating-linear-gradient(0deg, #292524 0px, #292524 16px, #231f1e 16px, #231f1e 32px),
             repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 16px, transparent 16px, transparent 32px);
+        }
+        .mine-shaft {
+          position: relative;
+          overflow: hidden;
+          background-color: var(--zone-bg, #6b442a);
+          background-image:
+            radial-gradient(var(--zone-vein, #8c5a3c) 1.5px, transparent 1.5px),
+            linear-gradient(180deg, var(--zone-accent, #4ea83b) 0px, var(--zone-accent, #4ea83b) 8px, transparent 8px);
+          background-size: 16px 16px, 100% 100%;
+          box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), 0 4px 0 #09090b;
+        }
+        .mine-tunnel {
+          position: absolute;
+          top: 30px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 48px;
+          height: var(--tunnel-height, 24px);
+          background: rgba(9, 9, 11, 0.52);
+          border-left: 2px solid rgba(0, 0, 0, 0.45);
+          border-right: 2px solid rgba(0, 0, 0, 0.45);
+          border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+          transition: height 320ms ease-out;
+          z-index: 1;
+        }
+        @keyframes pickaxeSwing {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(-28deg); }
+        }
+        .pickaxe-swing {
+          transform-origin: 12px 12px;
+          animation: pickaxeSwing var(--hit-duration, 260ms) steps(2, end) var(--hit-count, 2);
+        }
+        @keyframes cardHit {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(calc(var(--shake-px, 3px) * -1)); }
+          75% { transform: translateX(var(--shake-px, 3px)); }
+        }
+        .card-hit {
+          animation: cardHit 240ms steps(2, end) 2;
+        }
+        @keyframes zonePulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.08); }
+        }
+        .zone-badge-pulse {
+          animation: zonePulse 450ms ease-in-out 2;
         }
         @keyframes shakeX {
           0%, 100% { transform: translateX(0); }
@@ -2262,7 +2168,7 @@ export default function App() {
                               ? 'Tiempo agotado (Sin respuesta)'
                               : myPlayer?.ready
                               ? 'Respuesta bloqueada (puedes cambiarla)'
-                              : 'Escribe un Pokémon (ej. Dewgong, Snom)...'
+                              : 'Escribe un Pokémon (ej. meowth, snom)...'
                           }
                           className="w-full px-3 py-2.5 bg-transparent text-white text-sm focus:outline-none disabled:cursor-not-allowed"
                         />
@@ -2301,7 +2207,7 @@ export default function App() {
                     {isHost && (
                       <button
                         onClick={handleRevealRound}
-                        disabled={!canReveal}
+                        disabled={!canReveal || isRevealing}
                         title={
                           canReveal
                             ? 'Revelar resultados y cavar'
@@ -2310,7 +2216,7 @@ export default function App() {
                         className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-stone-950 font-pixel text-[10px] border-2 border-black shadow-[0_3px_0_#78350f] flex items-center justify-center gap-1.5"
                       >
                         <Pickaxe className="w-3.5 h-3.5" />
-                        REVELAR Y CAVAR
+                        {isRevealing ? 'CAVANDO...' : 'REVELAR Y CAVAR'}
                       </button>
                     )}
                   </>
@@ -2364,7 +2270,7 @@ export default function App() {
                       <span className="font-bold text-sm">{p.name}</span>
                     </div>
                     <span className="font-pixel text-xs text-emerald-400">
-                      {p.score || 0} bloques
+                      {p.score || 0} pts
                     </span>
                   </div>
                 ))}
