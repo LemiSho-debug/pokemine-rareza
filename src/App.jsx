@@ -340,6 +340,83 @@ const MINER_COLORS = [
   { id: 'purple', bg: 'bg-purple-500', hat: '#a855f7', shirt: '#312e81' },
   { id: 'cyan', bg: 'bg-cyan-500', hat: '#06b6d4', shirt: '#1e293b' },
 ];
+const MINE_ZONES = [
+  { id: 'surface', name: 'TIERRA', minScore: 0, bg: '#6b442a', accent: '#4ea83b', vein: '#8c5a3c' },
+  { id: 'stone', name: 'ROCA', minScore: 20, bg: '#5b5f66', accent: '#38bdf8', vein: '#3f434a' },
+  { id: 'deep', name: 'PROFUNDO', minScore: 45, bg: '#3b3f4c', accent: '#a855f7', vein: '#262933' },
+  { id: 'crystal', name: 'CRISTAL', minScore: 75, bg: '#1e293b', accent: '#22d3ee', vein: '#0f172a' },
+  { id: 'core', name: 'NÚCLEO', minScore: 110, bg: '#291717', accent: '#f97316', vein: '#451a1a' },
+];
+
+function getMineZoneState(score = 0) {
+  let index = 0;
+  for (let i = 0; i < MINE_ZONES.length; i++) {
+    if (score >= MINE_ZONES[i].minScore) index = i;
+  }
+  const current = MINE_ZONES[index];
+  const next = MINE_ZONES[index + 1];
+  const progress = next
+    ? Math.max(0, Math.min(1, (score - current.minScore) / (next.minScore - current.minScore)))
+    : 1;
+
+  return { zone: current, nextZone: next || null, progress, index };
+}
+
+function getDigIntensity(points = 0) {
+  if (points >= 17) return { hits: 3, shakePx: 5, glow: 'epic' };
+  if (points >= 12) return { hits: 2, shakePx: 3, glow: 'rare' };
+  return { hits: 1, shakePx: 2, glow: 'common' };
+}
+
+function getBlocksEquivalent(score = 0) {
+  return Math.max(0, Math.round(score / 4));
+}
+
+const MinerSprite = ({ colorId = 'red', isDigging = false, intensity = null }) => {
+  const palette =
+    MINER_COLORS.find((c) => c.id === colorId) || {
+      hat: '#ef4444',
+      shirt: '#3b82f6',
+    };
+
+  const hitCount = intensity?.hits ?? 2;
+  const durationMs = intensity?.glow === 'epic' ? 210 : 260;
+
+  return (
+    <div
+      className="relative inline-flex items-center justify-center pixelated"
+      style={{
+        '--hit-count': hitCount,
+        '--hit-duration': `${durationMs}ms`,
+      }}
+    >
+      <svg
+        width="56"
+        height="56"
+        viewBox="0 0 16 16"
+        shapeRendering="crispEdges"
+        aria-label="Minero pixelado"
+      >
+        <rect x="4" y="15" width="8" height="1" fill="rgba(0,0,0,0.45)" />
+        <rect x="5" y="1" width="6" height="2" fill={palette.hat} />
+        <rect x="4" y="3" width="8" height="1" fill={palette.hat} />
+        <rect x="11" y="3" width="2" height="1" fill="#1e293b" />
+        <rect x="5" y="4" width="6" height="4" fill="#f5cfa0" />
+        <rect x="6" y="5" width="1" height="2" fill="#0f172a" />
+        <rect x="9" y="5" width="1" height="2" fill="#0f172a" />
+        <rect x="4" y="8" width="8" height="4" fill={palette.shirt} />
+        <rect x="6" y="9" width="4" height="2" fill="rgba(255,255,255,0.18)" />
+        <rect x="5" y="12" width="2" height="3" fill="#1e293b" />
+        <rect x="9" y="12" width="2" height="3" fill="#1e293b" />
+        <g className={isDigging ? 'pickaxe-swing' : ''}>
+          <rect x="12" y="6" width="1" height="7" fill="#78350f" />
+          <rect x="10" y="5" width="5" height="1" fill="#cbd5e1" />
+          <rect x="14" y="6" width="1" height="2" fill="#94a3b8" />
+        </g>
+      </svg>
+    </div>
+  );
+};
 
 const BOT_NAMES = ['BrockBot', 'MistyBot', 'CynthiaBot', 'NBot', 'RedBot'];
 
