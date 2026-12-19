@@ -1,1 +1,108 @@
 @import "tailwindcss";
+@layer base {
+  .pixel-font {
+    font-family: 'Silkscreen', 'Press Start 2P', monospace;
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+}
+
+.mine-shaft {
+  position: relative;
+  overflow: hidden;
+  image-rendering: pixelated;
+  background-color: var(--zone-bg, #6b442a);
+  background-image:
+    linear-gradient(
+      to bottom,
+      #58a6ff 0 10px,
+      var(--zone-accent, #4ea83b) 10px 22px,
+      rgba(0, 0, 0, 0.22) 22px 24px,
+      transparent 24px 100%
+    ),
+    radial-gradient(var(--zone-vein, #8c5a3c) 2px, transparent 2.5px);
+  background-size: 100% 100%, 16px 16px;
+  background-position: 0 0, 0 var(--zone-shift, 0px);
+  transition: background-color 420ms ease, background-position 360ms ease-out;
+}
+
+.mine-shaft::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0 64%,
+    rgba(15, 23, 42, 0.35) 64% 66%,
+    rgba(255, 255, 255, 0.04) 66% 100%
+  );
+  transform: translateY(calc((1 - var(--zone-progress, 0)) * -18px));
+  transition: transform 360ms ease-out;
+}
+
+.mine-tunnel {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 44px;
+  height: var(--tunnel-height, 24px);
+  transform: translateX(-50%);
+  background: rgba(18, 12, 9, 0.8);
+  border-left: 2px solid rgba(0, 0, 0, 0.5);
+  border-right: 2px solid rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65);
+  transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pickaxe-swing {
+  transform-origin: 70% 65%;
+  animation: pickaxeHit var(--hit-duration, 260ms) ease-in-out var(--hit-count, 2);
+}
+
+.card-hit {
+  animation: cardShake 220ms ease-out;
+}
+
+.zone-badge-pulse {
+  animation: zonePulse 650ms ease-out;
+}
+
+@keyframes pickaxeHit {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-38deg) translateY(-2px);
+  }
+}
+
+@keyframes cardShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(calc(var(--shake-px, 3px) * -1));
+  }
+  75% {
+    transform: translateX(var(--shake-px, 3px));
+  }
+}
+
+@keyframes zonePulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--zone-accent, #4ea83b);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 14px 2px var(--zone-accent, #4ea83b);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
