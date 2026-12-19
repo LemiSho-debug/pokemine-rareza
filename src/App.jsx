@@ -417,6 +417,117 @@ const MinerSprite = ({ colorId = 'red', isDigging = false, intensity = null }) =
     </div>
   );
 };
+const MinerLane = ({
+  player,
+  score = 0,
+  lastPoints = 0,
+  isDigging = false,
+  resultStatus = null,
+  rarityTier = null,
+  revealed = false,
+  spriteUrl = null,
+  zoneChanged = false,
+}) => {
+  const { zone, nextZone, progress } = getMineZoneState(score);
+  const intensity = getDigIntensity(lastPoints || score);
+  const blocks = getBlocksEquivalent(score);
+
+  const tunnelHeight = Math.min(148, 24 + blocks * 14);
+  const zoneShift = Math.round(progress * 32);
+  const slotCount = 6;
+  const filledSlots = Math.min(slotCount, blocks);
+
+  const laneClass = [
+    'mine-shaft rounded-lg border-2 border-slate-800 p-2.5 flex flex-col justify-between min-h-[250px]',
+    resultStatus === 'fail' ? 'card-hit' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      className={laneClass}
+      style={{
+        '--zone-bg': zone.bg,
+        '--zone-accent': zone.accent,
+        '--zone-vein': zone.vein,
+        '--zone-progress': progress,
+        '--zone-shift': `${zoneShift}px`,
+        '--tunnel-height': `${tunnelHeight}px`,
+        '--shake-px': `${intensity.shakePx}px`,
+      }}
+    >
+      <div className="relative z-10 flex items-center justify-between gap-1.5">
+        <span className="pixel-font text-[10px] px-1.5 py-0.5 rounded bg-slate-950/75 text-white truncate">
+          {player?.name || 'Minero'}
+        </span>
+        <span
+          className={`pixel-font text-[9px] px-1.5 py-0.5 rounded bg-slate-950/80 text-amber-200 border border-white/15 ${
+            zoneChanged ? 'zone-badge-pulse' : ''
+          }`}
+        >
+          {zone.name}
+        </span>
+      </div>
+
+      <div className="mine-tunnel" aria-hidden="true" />
+
+      <div className="relative z-10 flex flex-col items-center justify-center my-2 gap-1.5">
+        <div className="w-14 h-14 rounded border-2 border-slate-900 bg-slate-950/80 flex items-center justify-center shadow-inner overflow-hidden">
+          {revealed && spriteUrl ? (
+            <img
+              src={spriteUrl}
+              alt={player?.name || 'Pokémon'}
+              className="w-12 h-12 pixelated object-contain"
+            />
+          ) : (
+            <span className="pixel-font text-base text-amber-300">?</span>
+          )}
+        </div>
+
+        <MinerSprite
+          colorId={player?.colorId || 'red'}
+          isDigging={isDigging}
+          intensity={intensity}
+        />
+      </div>
+
+      <div className="relative z-10 space-y-1.5">
+        <div className="grid grid-cols-6 gap-1" aria-label="Bloques excavados">
+          {Array.from({ length: slotCount }).map((_, idx) => {
+            const active = idx < filledSlots;
+            const slotColor =
+              active && rarityTier === 'epic'
+                ? 'bg-amber-400 border-amber-200'
+                : active && rarityTier === 'rare'
+                  ? 'bg-cyan-400 border-cyan-200'
+                  : active
+                    ? 'bg-emerald-400 border-emerald-200'
+                    : 'bg-slate-950/65 border-slate-700/80';
+
+            return (
+              <div
+                key={idx}
+                className={`h-2.5 rounded-[2px] border transition-colors ${slotColor}`}
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between text-[10px] bg-slate-950/75 px-2 py-1 rounded border border-white/10">
+          <span className="pixel-font text-slate-200">{blocks} blq</span>
+          <span className="pixel-font text-emerald-300">{score} pts</span>
+        </div>
+
+        {nextZone && (
+          <div className="text-[9px] text-slate-200/90 text-right truncate">
+            Sig: {nextZone.name} ({nextZone.minScore} pts)
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const BOT_NAMES = ['BrockBot', 'MistyBot', 'CynthiaBot', 'NBot', 'RedBot'];
 
@@ -2164,116 +2275,58 @@ useEffect(() => {
                 const layer = getGeologicalLayer(p.score || 0);
                 const depthPx = Math.min(280, 90 + (p.score || 0) * 2.2);
 
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex flex-col border-4 border-stone-950 shadow-[0_6px_0_#000] overflow-hidden bg-stone-900`}
-                  >
-                    <div className="bg-stone-950 px-2 py-2 flex items-center justify-between border-b-2 border-stone-700">
-                      <span className="font-bold text-xs sm:text-sm truncate flex items-center gap-1">
-                        {p.id === roomData.hostId && <Crown className="w-3 h-3 text-amber-400 shrink-0" />}
-                        {p.name}
-                        {isMe && <span className="text-[9px] text-amber-400">(tú)</span>}
-                      </span>
-                      <span className="text-[10px] font-pixel">
-                        {roomData.status === 'playing' ? (
-                          p.ready ? (
-                            <span className="text-emerald-400">✓</span>
-                          ) : (
-                            <span className="text-stone-400 animate-pulse">...</span>
-                          )
-                        ) : null}
-                      </span>
-                    </div>
+        const lastPts = result?.points ?? result?.blocksEarned ?? 0;
+        const isRevealed = roomData.status === 'revealed' || Boolean(result?.pokemonName);
+        const spriteUrl = result?.sprite || result?.image || null;
+        const resultStatus =
+          roomData.status === 'revealed'
+            ? result?.isValid
+              ? 'success'
+              : 'fail'
+            : null;
+        const rarityTier =
+          lastPts >= 17 ? 'epic' : lastPts >= 12 ? 'rare' : lastPts > 0 ? 'common' : null;
 
-                    <div className="shaft-dirt p-3 flex flex-col items-center justify-center min-h-[140px] relative">
-                      {roomData.status === 'playing' ? (
-                        <div className="text-center">
-                          <div className="w-16 h-16 mx-auto bg-stone-900/80 border-2 border-stone-600 flex items-center justify-center">
-                            {p.ready ? (
-                              <Lock className="w-7 h-7 text-emerald-400" />
-                            ) : (
-                              <span className="text-stone-500 font-pixel text-lg">?</span>
-                            )}
-                          </div>
-                          <p className="text-[10px] font-pixel text-stone-200 mt-2">
-                            {p.ready ? 'LISTO' : 'ESCRIBIENDO'}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="text-center w-full">
-                          <div className="relative inline-block">
-                            <div className="w-20 h-20 mx-auto bg-sky-950/90 border-4 border-stone-200 shadow-[0_3px_0_#000] flex items-center justify-center overflow-hidden">
-                              {result?.sprite ? (
-                                <img
-                                  src={result.sprite}
-                                  alt={result.pokemonName}
-                                  className="w-20 h-20 object-contain"
-                                  style={{ imageRendering: 'pixelated' }}
-                                />
-                              ) : (
-                                <span className="text-xs text-stone-400 font-pixel">N/A</span>
-                              )}
-                            </div>
-                            <span className="absolute -bottom-2 -right-2 px-1.5 py-0.5 bg-stone-950 border border-amber-400 font-pixel text-[9px] text-amber-300">
-                              +{result?.blocksEarned || 0}
-                            </span>
-                          </div>
+        return (
+          <div key={p.id} className="flex flex-col gap-1.5">
+            <MinerLane
+              player={{
+                ...p,
+                name: `${p.name}${p.id === roomData.hostId ? ' ★' : ''}${isMe ? ' (tú)' : ''}`,
+                colorId: p.color || c?.id || 'red',
+              }}
+              score={p.score || 0}
+              lastPoints={lastPts}
+              isDigging={roomData.status === 'revealed' && (result?.blocksEarned || 0) > 0}
+              resultStatus={resultStatus}
+              rarityTier={rarityTier}
+              revealed={isRevealed}
+              spriteUrl={spriteUrl}
+              zoneChanged={false}
+            />
 
-                          <div className="mt-3 space-y-1">
-                            <p className="text-xs font-bold text-white drop-shadow-[0_1px_0_#000] truncate">
-                              {result?.pokemonName || '—'}
-                            </p>
-                            <RarityBadge tier={result?.tier} isValid={result?.isValid} />
-                            {result?.penalized && (
-                              <p className="text-[9px] text-amber-200 font-pixel">¡REPETIDO!</p>
-                            )}
-                          </div>
+            {isHost && roomData.status === 'revealed' && (
+              <div className="flex justify-center gap-1">
+                <button
+                  onClick={() => handleHostOverride(p.id, true)}
+                  title="Aceptar respuesta"
+                  className="p-1 bg-emerald-700 hover:bg-emerald-600 border border-black text-white rounded"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleHostOverride(p.id, false)}
+                  title="Anular (0 bloques)"
+                  className="p-1 bg-red-700 hover:bg-red-600 border border-black text-white rounded"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
 
-                          {isHost && (
-                            <div className="flex justify-center gap-1 mt-2">
-                              <button
-                                onClick={() => handleHostOverride(p.id, true)}
-                                title="Aceptar respuesta"
-                                className="p-1 bg-emerald-700 hover:bg-emerald-600 border border-black text-white"
-                              >
-                                <ShieldCheck className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleHostOverride(p.id, false)}
-                                title="Anular (0 bloques)"
-                                className="p-1 bg-red-700 hover:bg-red-600 border border-black text-white"
-                              >
-                                <ShieldAlert className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Pozo de mina con capas geológicas */}
-                    <div
-                      className={`${layer.className} relative flex flex-col items-center justify-end pb-4 transition-all duration-700 border-t-4 border-stone-950`}
-                      style={{ minHeight: `${depthPx}px` }}
-                    >
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-stone-950/80 border border-stone-600 text-[8px] font-pixel text-stone-300">
-                        {layer.name}
-                      </span>
-                      <MinerSprite
-                        colorCfg={c}
-                        isDigging={isRevealing || (roomData.status === 'revealed' && (result?.blocksEarned || 0) > 0)}
-                      />
-                      <div className="mt-2 px-2 py-1 bg-stone-950/90 border-2 border-amber-500 text-center shadow-[0_2px_0_#000]">
-                        <span className="font-pixel text-[11px] text-amber-300">
-                          {p.score || 0}
-                        </span>
-                        <span className="text-[10px] text-stone-300 ml-1">bloques</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </main>
 
