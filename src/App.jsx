@@ -1630,6 +1630,13 @@ useEffect(() => {
       const isValid = validateAgainstPrompt(d, roomData.currentPrompt);
       const rarity = calculateRarityScore(d, counts[d.name] || 1);
       const earned = isValid ? rarity.finalBlocks : 0;
+const minFloor = isValid
+  ? String(rarity?.tier || '').toUpperCase().includes('LEGEND') ? 35
+    : String(rarity?.tier || '').toUpperCase().includes('ÉPIC') || String(rarity?.tier || '').toUpperCase().includes('EPIC') ? 20
+    : String(rarity?.tier || '').toUpperCase().includes('RARO') || String(rarity?.tier || '').toUpperCase().includes('RARE') ? 12
+    : 5
+  : 0;
+const finalEarned = isValid ? Math.max(earned, minFloor) : 0;
 
       p.roundResult = {
         pokemonSlug: d.name,
@@ -1637,18 +1644,18 @@ useEffect(() => {
         sprite: d.sprite,
         tier: rarity.tier,
         baseBlocks: rarity.finalBlocks,
-        blocksEarned: earned,
+        blocksEarned: finalEarned,
         isValid,
         penalized: rarity.penalized,
         overridden: false,
       };
-      p.score = (p.score || 0) + earned;
+      p.score = (p.score || 0) + finalEarned;
 
       roundRecords.push({
         playerName: p.name,
         pokemonName: d.displayName,
         tier: rarity.tier,
-        blocks: earned,
+        blocks: finalEarned,
         isValid,
       });
     }
