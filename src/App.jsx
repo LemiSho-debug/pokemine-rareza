@@ -2282,8 +2282,28 @@ useEffect(() => {
               ? 'success'
               : 'fail'
             : null;
-        const rarityTier =
-          lastPts >= 17 ? 'epic' : lastPts >= 12 ? 'rare' : lastPts > 0 ? 'common' : null;
+               const rawRarity = String(
+          result?.rarity || result?.tier || result?.rarityTier || result?.rarity_tier || ''
+        )
+          .trim()
+          .toLowerCase();
+
+        const rarityTier = rawRarity
+          ? rawRarity.includes('legend')
+            ? 'legendary'
+            : rawRarity.includes('epic') || rawRarity.includes('épic')
+              ? 'epic'
+              : rawRarity.includes('rare') || rawRarity.includes('rar')
+                ? 'rare'
+                : 'common'
+          : lastPts >= 17
+            ? 'epic'
+            : lastPts >= 12
+              ? 'rare'
+              : lastPts > 0
+                ? 'common'
+                : null;
+
 
         return (
           <div key={p.id} className="flex flex-col gap-1.5">
