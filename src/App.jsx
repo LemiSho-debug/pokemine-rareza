@@ -467,7 +467,28 @@ const MinerLane = ({
           }`}
         >
           {zone.name}
+          </span>
+              {revealed && rarityTier && (
+        <span
+          className={`pixel-font text-[9px] px-1.5 py-0.5 rounded border uppercase shrink-0 ${
+            rarityTier === 'legendary'
+              ? 'bg-amber-950/90 text-amber-300 border-amber-400'
+              : rarityTier === 'epic'
+                ? 'bg-purple-950/90 text-purple-300 border-purple-400'
+                : rarityTier === 'rare'
+                  ? 'bg-sky-950/90 text-sky-300 border-sky-400'
+                  : 'bg-emerald-950/90 text-emerald-300 border-emerald-400'
+          }`}
+        >
+          {rarityTier === 'legendary'
+            ? 'LEGENDARIO'
+            : rarityTier === 'epic'
+              ? 'ÉPICO'
+              : rarityTier === 'rare'
+                ? 'RARO'
+                : 'COMÚN'}
         </span>
+      )}
       </div>
 
       <div className="mine-tunnel" aria-hidden="true" />
