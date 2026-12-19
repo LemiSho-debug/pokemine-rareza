@@ -205,16 +205,124 @@ const PROMPTS_BANK = [
   { id: 'col-white', title: 'Nombrá un Pokémon de color...', label: 'Blanco', ruleType: 'color', value: 'white' },
   { id: 'col-brown', title: 'Nombrá un Pokémon de color...', label: 'Marrón', ruleType: 'color', value: 'brown' },
   { id: 'col-gray', title: 'Nombrá un Pokémon de color...', label: 'Gris', ruleType: 'color', value: 'gray' },
+    // --- Regiones completas (nativos + formas regionales asociadas) ---
+  { id: 'reg-full-kanto', title: 'Nombrá un Pokémon de...', label: 'Región Kanto', ruleType: 'region_range', min: 1, max: 151, value: 'kanto' },
+  { id: 'reg-full-johto', title: 'Nombrá un Pokémon de...', label: 'Región Johto', ruleType: 'region_range', min: 152, max: 251, value: 'johto' },
+  { id: 'reg-full-hoenn', title: 'Nombrá un Pokémon de...', label: 'Región Hoenn', ruleType: 'region_range', min: 252, max: 386, value: 'hoenn' },
+  { id: 'reg-full-sinnoh', title: 'Nombrá un Pokémon de...', label: 'Región Sinnoh', ruleType: 'region_range', min: 387, max: 493, value: 'sinnoh' },
+  { id: 'reg-full-unova', title: 'Nombrá un Pokémon de...', label: 'Región Teselia (Unova)', ruleType: 'region_range', min: 494, max: 649, value: 'unova' },
+  { id: 'reg-full-kalos', title: 'Nombrá un Pokémon de...', label: 'Región Kalos', ruleType: 'region_range', min: 650, max: 721, value: 'kalos' },
+  { id: 'reg-full-alola', title: 'Nombrá un Pokémon de...', label: 'Región Alola', ruleType: 'region_range', min: 722, max: 809, value: 'alola' },
+  { id: 'reg-full-galar', title: 'Nombrá un Pokémon de...', label: 'Región Galar', ruleType: 'region_range', min: 810, max: 898, value: 'galar' },
+  { id: 'reg-full-hisui', title: 'Nombrá un Pokémon de...', label: 'Región Hisui', ruleType: 'region_range', min: 899, max: 905, value: 'hisui' },
+  { id: 'reg-full-paldea', title: 'Nombrá un Pokémon de...', label: 'Región Paldea', ruleType: 'region_range', min: 906, max: 1025, value: 'paldea' },
+
+  // --- Peso (en hectogramos: 10 = 1 kg) ---
+  { id: 'wt-feather', title: 'Nombrá un Pokémon que...', label: 'Pese menos de 1 kg', ruleType: 'weight_lt', value: 10 },
+  { id: 'wt-very-light', title: 'Nombrá un Pokémon que...', label: 'Pese entre 1 y 5 kg', ruleType: 'weight_between', min: 10, max: 50 },
+  { id: 'wt-mid-light', title: 'Nombrá un Pokémon que...', label: 'Pese entre 5 y 20 kg', ruleType: 'weight_between', min: 50, max: 200 },
+  { id: 'wt-medium', title: 'Nombrá un Pokémon que...', label: 'Pese entre 20 y 50 kg', ruleType: 'weight_between', min: 200, max: 500 },
+  { id: 'wt-mid-heavy', title: 'Nombrá un Pokémon que...', label: 'Pese entre 50 y 100 kg', ruleType: 'weight_between', min: 500, max: 1000 },
+  { id: 'wt-heavy-2', title: 'Nombrá un Pokémon que...', label: 'Pese entre 100 y 250 kg', ruleType: 'weight_between', min: 1000, max: 2500 },
+  { id: 'wt-colossal', title: 'Nombrá un Pokémon que...', label: 'Pese más de 500 kg', ruleType: 'weight_gt', value: 5000 },
+
+  // --- Altura (en decímetros: 10 = 1 m) ---
+  { id: 'ht-tiny', title: 'Nombrá un Pokémon que...', label: 'Mida menos de 0.3 m', ruleType: 'height_lt', value: 3 },
+  { id: 'ht-short', title: 'Nombrá un Pokémon que...', label: 'Mida entre 0.5 y 1 m', ruleType: 'height_between', min: 5, max: 10 },
+  { id: 'ht-mid', title: 'Nombrá un Pokémon que...', label: 'Mida entre 1 y 2 m', ruleType: 'height_between', min: 10, max: 20 },
+  { id: 'ht-tall-2', title: 'Nombrá un Pokémon que...', label: 'Mida entre 2 y 4 m', ruleType: 'height_between', min: 20, max: 40 },
+  { id: 'ht-giant', title: 'Nombrá un Pokémon que...', label: 'Mida más de 4 metros', ruleType: 'height_gt', value: 40 },
+
+  // --- Categorías y familias especiales ---
+  { id: 'cat-starter', title: 'Nombrá un...', label: 'Pokémon Inicial', ruleType: 'starter', value: true },
+  { id: 'cat-fossil', title: 'Nombrá un...', label: 'Pokémon Fósil', ruleType: 'fossil', value: true },
+  { id: 'cat-eeveelution', title: 'Nombrá una...', label: 'Eeveelución', ruleType: 'eeveelution', value: true },
+  { id: 'cat-pseudo', title: 'Nombrá un...', label: 'Pseudolegendario', ruleType: 'pseudo', value: true },
+  { id: 'cat-paradox', title: 'Nombrá un...', label: 'Pokémon Paradoja', ruleType: 'paradox', value: true },
+  { id: 'cat-ultra', title: 'Nombrá un...', label: 'Ultraente', ruleType: 'ultra_beast', value: true },
+
+  // --- Combinaciones exactas de 2 tipos ---
+  { id: 'combo-fire-flying', title: 'Nombrá un Pokémon...', label: 'Fuego / Volador', ruleType: 'exact_types', value: ['fire', 'flying'] },
+  { id: 'combo-fire-fighting', title: 'Nombrá un Pokémon...', label: 'Fuego / Lucha', ruleType: 'exact_types', value: ['fire', 'fighting'] },
+  { id: 'combo-water-ground', title: 'Nombrá un Pokémon...', label: 'Agua / Tierra', ruleType: 'exact_types', value: ['water', 'ground'] },
+  { id: 'combo-water-flying', title: 'Nombrá un Pokémon...', label: 'Agua / Volador', ruleType: 'exact_types', value: ['water', 'flying'] },
+  { id: 'combo-water-ice', title: 'Nombrá un Pokémon...', label: 'Agua / Hielo', ruleType: 'exact_types', value: ['water', 'ice'] },
+  { id: 'combo-grass-poison', title: 'Nombrá un Pokémon...', label: 'Planta / Veneno', ruleType: 'exact_types', value: ['grass', 'poison'] },
+  { id: 'combo-grass-fighting', title: 'Nombrá un Pokémon...', label: 'Planta / Lucha', ruleType: 'exact_types', value: ['grass', 'fighting'] },
+  { id: 'combo-ghost-poison', title: 'Nombrá un Pokémon...', label: 'Fantasma / Veneno', ruleType: 'exact_types', value: ['ghost', 'poison'] },
+  { id: 'combo-ghost-fire', title: 'Nombrá un Pokémon...', label: 'Fantasma / Fuego', ruleType: 'exact_types', value: ['ghost', 'fire'] },
+  { id: 'combo-steel-fairy', title: 'Nombrá un Pokémon...', label: 'Acero / Hada', ruleType: 'exact_types', value: ['steel', 'fairy'] },
+  { id: 'combo-steel-psychic', title: 'Nombrá un Pokémon...', label: 'Acero / Psíquico', ruleType: 'exact_types', value: ['steel', 'psychic'] },
+  { id: 'combo-electric-flying', title: 'Nombrá un Pokémon...', label: 'Eléctrico / Volador', ruleType: 'exact_types', value: ['electric', 'flying'] },
+  { id: 'combo-bug-flying', title: 'Nombrá un Pokémon...', label: 'Bicho / Volador', ruleType: 'exact_types', value: ['bug', 'flying'] },
+  { id: 'combo-rock-ground', title: 'Nombrá un Pokémon...', label: 'Roca / Tierra', ruleType: 'exact_types', value: ['rock', 'ground'] },
+  { id: 'combo-dragon-flying', title: 'Nombrá un Pokémon...', label: 'Dragón / Volador', ruleType: 'exact_types', value: ['dragon', 'flying'] },
+  { id: 'combo-dark-flying', title: 'Nombrá un Pokémon...', label: 'Siniestro / Volador', ruleType: 'exact_types', value: ['dark', 'flying'] },
+  { id: 'combo-normal-flying', title: 'Nombrá un Pokémon...', label: 'Normal / Volador', ruleType: 'exact_types', value: ['normal', 'flying'] },
+
+  // --- Iniciales por letra ---
+  { id: 'let-a', title: 'Nombrá un Pokémon que...', label: 'Empiece con A', ruleType: 'starts_with', value: 'a' },
+  { id: 'let-b', title: 'Nombrá un Pokémon que...', label: 'Empiece con B', ruleType: 'starts_with', value: 'b' },
+  { id: 'let-c', title: 'Nombrá un Pokémon que...', label: 'Empiece con C', ruleType: 'starts_with', value: 'c' },
+  { id: 'let-d', title: 'Nombrá un Pokémon que...', label: 'Empiece con D', ruleType: 'starts_with', value: 'd' },
+  { id: 'let-g', title: 'Nombrá un Pokémon que...', label: 'Empiece con G', ruleType: 'starts_with', value: 'g' },
+  { id: 'let-l', title: 'Nombrá un Pokémon que...', label: 'Empiece con L', ruleType: 'starts_with', value: 'l' },
+  { id: 'let-m', title: 'Nombrá un Pokémon que...', label: 'Empiece con M', ruleType: 'starts_with', value: 'm' },
+  { id: 'let-p', title: 'Nombrá un Pokémon que...', label: 'Empiece con P', ruleType: 'starts_with', value: 'p' },
+  { id: 'let-r', title: 'Nombrá un Pokémon que...', label: 'Empiece con R', ruleType: 'starts_with', value: 'r' },
+  { id: 'let-s', title: 'Nombrá un Pokémon que...', label: 'Empiece con S', ruleType: 'starts_with', value: 's' },
+  { id: 'let-t', title: 'Nombrá un Pokémon que...', label: 'Empiece con T', ruleType: 'starts_with', value: 't' },
+  { id: 'let-z', title: 'Nombrá un Pokémon que...', label: 'Empiece con Z', ruleType: 'starts_with', value: 'z' },
+
 ];
+const getPromptFamily = (ruleType) => {
+  if (ruleType === 'type' || ruleType === 'exact_types' || ruleType === 'dual_type' || ruleType === 'mono_type') {
+    return 'types';
+  }
+  if (ruleType === 'region' || ruleType === 'region_range' || ruleType === 'gen') {
+    return 'regions_gens';
+  }
+  if (ruleType === 'weight_gt' || ruleType === 'weight_lt' || ruleType === 'weight_between') {
+    return 'weight';
+  }
+  if (ruleType === 'height_gt' || ruleType === 'height_lt' || ruleType === 'height_between') {
+    return 'height';
+  }
+  if (
+    ruleType === 'legendary' ||
+    ruleType === 'mythical' ||
+    ruleType === 'baby' ||
+    ruleType === 'mega' ||
+    ruleType === 'starter' ||
+    ruleType === 'fossil' ||
+    ruleType === 'eeveelution' ||
+    ruleType === 'pseudo' ||
+    ruleType === 'paradox' ||
+    ruleType === 'ultra_beast'
+  ) {
+    return 'categories';
+  }
+  return ruleType || 'other';
+};
 
 const pickNextPrompt = (usedIds = [], lastRuleType = null) => {
   let pool = PROMPTS_BANK.filter((p) => !usedIds.includes(p.id));
   if (pool.length === 0) pool = [...PROMPTS_BANK];
-  const diversePool = lastRuleType ? pool.filter((p) => p.ruleType !== lastRuleType) : pool;
-  const finalPool = diversePool.length > 0 ? diversePool : pool;
+
+  const lastFamily = lastRuleType ? getPromptFamily(lastRuleType) : null;
+  const diversePool = lastFamily
+    ? pool.filter((p) => getPromptFamily(p.ruleType) !== lastFamily && p.ruleType !== lastRuleType)
+    : pool;
+
+  const fallbackPool = lastRuleType
+    ? pool.filter((p) => p.ruleType !== lastRuleType)
+    : pool;
+
+  const finalPool =
+    diversePool.length > 0 ? diversePool : fallbackPool.length > 0 ? fallbackPool : pool;
+
   return finalPool[Math.floor(Math.random() * finalPool.length)];
 };
-
 const generateRoomCode = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -373,6 +481,26 @@ async function fetchPokemonDetails(nameOrSlug) {
     return null;
   }
 }
+const STARTER_FAMILY = new Set([
+  'bulbasaur', 'ivysaur', 'venusaur', 'charmander', 'charmeleon', 'charizard', 'squirtle', 'wartortle', 'blastoise',
+  'chikorita', 'bayleef', 'meganium', 'cyndaquil', 'quilava', 'typhlosion', 'totodile', 'croconaw', 'feraligatr',
+  'treecko', 'grovyle', 'sceptile', 'torchic', 'combusken', 'blaziken', 'mudkip', 'marshtomp', 'swampert',
+  'turtwig', 'grotle', 'torterra', 'chimchar', 'monferno', 'infernape', 'piplup', 'prinplup', 'empoleon',
+  'snivy', 'servine', 'serperior', 'tepig', 'pignite', 'emboar', 'oshawott', 'dewott', 'samurott',
+  'chespin', 'quilladin', 'chesnaught', 'fennekin', 'braixen', 'delphox', 'froakie', 'frogadier', 'greninja',
+  'rowlet', 'dartrix', 'decidueye', 'litten', 'torracat', 'incineroar', 'popplio', 'brionne', 'primarina',
+  'grookey', 'thwackey', 'rillaboom', 'scorbunny', 'raboot', 'cinderace', 'sobble', 'drizzile', 'inteleon',
+  'sprigatito', 'floragato', 'meowscarada', 'fuecoco', 'crocalor', 'skeledirge', 'quaxly', 'quaxwell', 'quaquaval',
+]);
+
+const FOSSIL_POKEMON = new Set([
+  'omanyte', 'omastar', 'kabuto', 'kabutops', 'aerodactyl',
+  'lileep', 'cradily', 'anorith', 'armaldo',
+  'cranidos', 'rampardos', 'shieldon', 'bastiodon',
+  'tirtouga', 'carracosta', 'archen', 'archeops',
+  'tyrunt', 'tyrantrum', 'amaura', 'aurorus',
+  'dracozolt', 'arctozolt', 'dracovish', 'arctovish',
+]);
 
 function validateAgainstPrompt(details, prompt) {
   if (!details || !prompt) return false;
@@ -402,6 +530,47 @@ function validateAgainstPrompt(details, prompt) {
   if (prompt.ruleType === 'dual_type') return details.types.length === 2;
   if (prompt.ruleType === 'mono_type') return details.types.length === 1;
   if (prompt.ruleType === 'color') return details.color === prompt.value;
+    if (prompt.ruleType === 'region_range') {
+    const inRange = details.id >= prompt.min && details.id <= prompt.max;
+    const hasForm = (details.varieties || []).some((v) => v.includes(`-${prompt.value}`));
+    return inRange || hasForm;
+  }
+  if (prompt.ruleType === 'weight_between') {
+    return details.weight >= prompt.min && details.weight <= prompt.max;
+  }
+  if (prompt.ruleType === 'height_between') {
+    return details.height >= prompt.min && details.height <= prompt.max;
+  }
+  if (prompt.ruleType === 'exact_types') {
+    const target = prompt.value || [];
+    return details.types.length === target.length && target.every((t) => details.types.includes(t));
+  }
+  if (prompt.ruleType === 'starts_with') {
+    return details.name.startsWith(prompt.value);
+  }
+  if (prompt.ruleType === 'starter') {
+    return STARTER_FAMILY.has(details.name.split('-')[0]);
+  }
+  if (prompt.ruleType === 'fossil') {
+    return FOSSIL_POKEMON.has(details.name.split('-')[0]);
+  }
+  if (prompt.ruleType === 'eeveelution') {
+    return ['vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'].includes(details.name);
+  }
+  if (prompt.ruleType === 'pseudo') {
+    return ['dragonite', 'tyranitar', 'metagross', 'salamence', 'garchomp', 'hydreigon', 'goodra', 'kommo-o', 'dragapult', 'baxcalibur'].includes(details.name);
+  }
+  if (prompt.ruleType === 'paradox') {
+    return [
+      'great-tusk', 'scream-tail', 'brute-bonnet', 'flutter-mane', 'slither-wing', 'sandy-shocks', 'roaring-moon',
+      'walking-wake', 'gouging-fire', 'raging-bolt', 'iron-treads', 'iron-bundle', 'iron-hands', 'iron-jugulis',
+      'iron-moth', 'iron-thorns', 'iron-valiant', 'iron-leaves', 'iron-boulder', 'iron-crown',
+    ].includes(details.name);
+  }
+  if (prompt.ruleType === 'ultra_beast') {
+    return ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela', 'kartana', 'guzzlord', 'poipole', 'naganadel', 'stakataka', 'blacephalon'].includes(details.name);
+  }
+
   return true;
 }
 
@@ -718,6 +887,42 @@ useEffect(() => {
     if (prompt.ruleType === 'dual_type') return `${details.displayName} tiene solo 1 tipo (necesita 2 tipos).`;
     if (prompt.ruleType === 'mono_type') return `${details.displayName} tiene ${details.types.length} tipos (necesita solo 1 tipo).`;
     if (prompt.ruleType === 'color') return `${details.displayName} no está registrado como color ${prompt.label} en la Pokédex.`;
+      if (prompt.ruleType === 'region_range') {
+    return `${details.displayName} no pertenece a ${prompt.label}.`;
+  }
+  if (prompt.ruleType === 'weight_between') {
+    return `${details.displayName} pesa ${(details.weight / 10).toFixed(1)} kg (necesita ${prompt.label.toLowerCase()}).`;
+  }
+  if (prompt.ruleType === 'height_between') {
+    return `${details.displayName} mide ${(details.height / 10).toFixed(1)} m (necesita ${prompt.label.toLowerCase()}).`;
+  }
+  if (prompt.ruleType === 'exact_types') {
+    const actualTypes = details.types
+      .map((t) => TYPE_TRANSLATIONS[t] || t)
+      .join(' / ');
+    return `${details.displayName} tiene ${actualTypes || 'otros tipos'}, no exactamente ${prompt.label}.`;
+  }
+  if (prompt.ruleType === 'starts_with') {
+    return `${details.displayName} no empieza con la letra ${String(prompt.value || '').toUpperCase()}.`;
+  }
+  if (prompt.ruleType === 'starter') {
+    return `${details.displayName} no pertenece a una línea de Pokémon Inicial.`;
+  }
+  if (prompt.ruleType === 'fossil') {
+    return `${details.displayName} no es un Pokémon Fósil.`;
+  }
+  if (prompt.ruleType === 'eeveelution') {
+    return `${details.displayName} no es una Eeveelución.`;
+  }
+  if (prompt.ruleType === 'pseudo') {
+    return `${details.displayName} no es un Pseudolegendario.`;
+  }
+  if (prompt.ruleType === 'paradox') {
+    return `${details.displayName} no es un Pokémon Paradoja.`;
+  }
+  if (prompt.ruleType === 'ultra_beast') {
+    return `${details.displayName} no es un Ultraente.`;
+  }
     return `${details.displayName} no cumple con la categoría indicada.`;
   }, []);
 
