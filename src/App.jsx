@@ -1,719 +1,280 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  signInAnonymously,
-  signInWithCustomToken,
-  onAuthStateChanged,
-} from 'firebase/auth';
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  onSnapshot,
-} from 'firebase/firestore';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Pickaxe,
+  Volume2,
+  VolumeX,
   Users,
-  Crown,
-  Copy,
-  Check,
-  Search,
-  Sparkles,
-  Trophy,
+  Play,
   RotateCcw,
-  Bot,
-  ArrowRight,
+  Trophy,
   Clock,
-  ShieldCheck,
-  ShieldAlert,
+  Sparkles,
+  CheckCircle2,
   Lock,
-  Plus,
-  LogOut,
-  Flame,
-  Info,
+  ArrowLeft,
+  Bot,
+  Send
 } from 'lucide-react';
 
-// ==========================================
-// 1. CONFIGURACIÓN DE FIREBASE (RULE 1 & 3)
-// ==========================================
-const firebaseConfig = {
-  apiKey: "AIzaSyAPydAud4vAZXDhVx6QyCBBv-Q9lvmPp0k",
-  authDomain: "pokemine-55b67.firebaseapp.com",
-  projectId: "pokemine-55b67",
-  storageBucket: "pokemine-55b67.firebasestorage.app",
-  messagingSenderId: "668777151092",
-  appId: "1:668777151092:web:e21fa85ad474f05844ef21",
-  measurementId: "G-QPD8J228W9"
-};
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'pokemine-55b67';
+// ============================================================================
+// CONFIGURACIÓN Y CONSTANTES DEL JUEGO
+// ============================================================================
 
-// ==========================================
-// 2. LISTAS CURADAS DE POPULARIDAD EN INTERNET
-// ==========================================
-const MAINSTREAM_POKEMON = new Set([
-  'pikachu', 'charizard', 'greninja', 'lucario', 'mimikyu', 'eevee',
-  'umbreon', 'sylveon', 'vaporeon', 'glaceon', 'espeon', 'jolteon',
-  'flareon', 'leafeon', 'gengar', 'gardevoir', 'rayquaza', 'mewtwo',
-  'mew', 'garchomp', 'lapras', 'snorlax', 'bulbasaur', 'squirtle',
-  'charmander', 'dragonite', 'gyarados', 'arcanine', 'tyranitar',
-  'scizor', 'lugia', 'giratina', 'arceus', 'darkrai', 'decidueye',
-  'cinderace', 'tinkaton', 'ceruledge', 'meowscarada', 'fuecoco',
-  'sprigatito', 'mudkip', 'torchic', 'treecko', 'blaziken', 'sceptile',
-  'swampert', 'infernape', 'togepi', 'jigglypuff', 'meowth', 'psyduck',
-  'magikarp', 'bidoof', 'wooper', 'clodsire', 'ditto', 'zorua',
-  'zoroark', 'absol', 'flygon', 'salamence', 'metagross', 'hydreigon',
-  'dragapult', 'zacian', 'koraidon', 'miraidon', 'chandelure',
-  'corviknight', 'rowlet', 'piplup', 'chimchar', 'turtwig', 'totodile',
-  'cyndaquil', 'chikorita', 'oshawott', 'tepig', 'snivy', 'venusaur',
-  'blastoise', 'raichu', 'alakazam', 'machamp', 'golem', 'articuno',
-  'zapdos', 'moltres', 'suicune', 'entei', 'raikou', 'ho-oh', 'celebi',
-  'latias', 'latios', 'kyogre', 'groudon', 'jirachi', 'deoxys',
-  'dialga', 'palkia', 'rotom', 'weavile', 'gallade', 'volcarona',
-  'sylveon', 'incineroar', 'lycanroc', 'toxtricity', 'armarouge',
-  'annihilape', 'garganacl', 'gholdengo', 'slowpoke', 'cubone',
-  'dragonair', 'vulpix', 'ninetales', 'growlithe', 'porygon',
-  'heracross', 'ampharos', 'crobat', 'marill', 'azumarill',
-  'clefairy', 'champions', 'pichu', 'riolu', 'shinx', 'luxray',
-  'staraptor', 'togekiss', 'gliscor', 'mamoswine', 'buneary', 'lopunny',
-  'haxorus', 'excadrill', 'krookodile', 'darmanitan', 'snom'
-]);
-
-const OBSCURE_POKEMON = new Set([
-  'dewgong', 'lumineon', 'finneon', 'maractus', 'cryogonal', 'qwilfish',
-  'stunfisk', 'bruxish', 'eiscue', 'crabominable', 'heatmor', 'durant',
-  'basculin', 'luvdisc', 'mothim', 'wormadam', 'chimecho', 'dunsparce',
-  'girafarig', 'seaking', 'goldeen', 'ledian', 'ariados', 'sunflora',
-  'sunkern', 'delcatty', 'volbeat', 'illumise', 'swalot', 'grumpig',
-  'spinda', 'whiscash', 'huntail', 'gorebyss', 'relicanth', 'carnivine',
-  'watchog', 'patrat', 'simisear', 'simipour', 'simisage', 'swoobat',
-  'sawk', 'throh', 'sigilyph', 'trubbish', 'elgyem', 'beheeyem',
-  'bouffalant', 'binacle', 'barbaracle', 'aromatisse', 'slurpuff',
-  'dedenne', 'carbink', 'bergmite', 'avalugg', 'yungoos', 'gumshoos',
-  'crabrawler', 'comfey', 'togedemaru', 'skwovet', 'greedent', 'blipbug',
-  'dottler', 'chewtle', 'gossifleur', 'pincurchin', 'stonjourner',
-  'squawkabilly', 'lechonk', 'bramblin', 'orthworm', 'greavard',
-  'alomomola', 'burmy', 'kricketot', 'kricketune', 'cherubi', 'cherrim',
-  'shellos', 'glameow', 'purugly', 'chingling', 'stunky', 'skuntank',
-  'bronzor', 'chatot', 'hippopotas', 'skorupi', 'croagunk', 'tangrowth',
-  'lickilicky', 'probopass', 'dusknoir', 'froslass', 'pidove', 'tranquill',
-  'blitzle', 'roggenrola', 'woobat', 'drilbur', 'audino', 'timburr',
-  'tympole', 'palpitoad', 'sewaddle', 'swadloon', 'venipede', 'whirlipede',
-  'cottonee', 'petilil', 'dwebble', 'crustle', 'scraggy', 'tirtouga',
-  'archen', 'garbodor', 'minccino', 'gothita', 'gothorita', 'solosis',
-  'duosion', 'ducklett', 'swanna', 'vanillite', 'vanillish', 'deerling',
-  'emolga', 'karrablast', 'escavalier', 'foongus', 'frillish', 'joltik',
-  'ferroseed', 'klink', 'klang', 'tynamo', 'eelektrik', 'litwick',
-  'axew', 'fraxure', 'cubchoo', 'beartic', 'shelmet', 'accelgor',
-  'mienfoo', 'mienshao', 'druddigon', 'golett', 'pawniard', 'rufflet',
-  'vullaby', 'deino', 'larvesta', 'spewpa', 'litleo', 'flabebe',
-  'skiddo', 'pancham', 'furfrou', 'espurr', 'honedge', 'spritzee',
-  'swirlix', 'inkay', 'skrelp', 'clauncher', 'helioptile', 'dedenne',
-  'goomy', 'klefki', 'phantump', 'pumpkaboo', 'noibat', 'cutiefly',
-  'wishiwashi', 'morelull', 'salandit', 'bounsweet', 'oranguru',
-  'passimian', 'wimpod', 'sandygast', 'pyukumuku', 'minior', 'komala',
-  'turtonator', 'bruxish', 'drampa', 'dhelmise', 'nickit', 'wooloo',
-  'yamper', 'rolycoly', 'applin', 'silicobra', 'cramorant', 'arrokuda',
-  'sizzlipede', 'clobbopus', 'sinistea', 'hatenna', 'impidimp', 'milcery',
-  'falinks', 'frosmoth', 'indeedee', 'morpeko', 'cufant', 'tarountula',
-  'nymble', 'pawmi', 'tandemaus', 'fidough', 'smoliv', 'nacli',
-  'tadbulb', 'wattrel', 'maschiff', 'shroodle', 'toedscool', 'klawf',
-  'capsakid', 'rellor', 'flittle', 'wiglett', 'bombirdier', 'finizen',
-  'varoom', 'cyclizar', 'glimmet', 'flamigo', 'cetoddle', 'veluza',
-  'dondozo', 'tatsugiri'
-]);
-
-// ==========================================
-// 3. BANCO DE CONSIGNAS CON VALIDACIÓN REAL
-// ==========================================
-const TYPE_TRANSLATIONS = {
-  ice: 'Tipo Hielo',
-  fire: 'Tipo Fuego',
-  water: 'Tipo Agua',
-  grass: 'Tipo Planta',
-  electric: 'Tipo Eléctrico',
-  psychic: 'Tipo Psíquico',
-  ghost: 'Tipo Fantasma',
-  dragon: 'Tipo Dragón',
-  steel: 'Tipo Acero',
-  fairy: 'Tipo Hada',
-  dark: 'Tipo Siniestro',
-  bug: 'Tipo Bicho',
-  rock: 'Tipo Roca',
-  ground: 'Tipo Tierra',
-  poison: 'Tipo Veneno',
-  fighting: 'Tipo Lucha',
-  flying: 'Tipo Volador',
-  normal: 'Tipo Normal',
-};
-
-const GEN_MAP = {
-  'generation-i': 1,
-  'generation-ii': 2,
-  'generation-iii': 3,
-  'generation-iv': 4,
-  'generation-v': 5,
-  'generation-vi': 6,
-  'generation-vii': 7,
-  'generation-viii': 8,
-  'generation-ix': 9,
-};
-
-const PROMPTS_BANK = [
-  ...Object.entries(TYPE_TRANSLATIONS).map(([type, label]) => ({
-    id: `type-${type}`,
-    title: 'Nombrá un Pokémon de...',
-    label,
-    ruleType: 'type',
-    value: type,
-  })),
-  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((gen) => ({
-    id: `gen-${gen}`,
-    title: 'Nombrá un Pokémon de...',
-    label: `${gen}.ª Generación`,
-    ruleType: 'gen',
-    value: gen,
-  })),
-  { id: 'cat-legendary', title: 'Nombrá un Pokémon...', label: 'Legendario', ruleType: 'legendary', value: true },
-  { id: 'cat-mythical', title: 'Nombrá un Pokémon...', label: 'Singular (Mítico)', ruleType: 'mythical', value: true },
-  { id: 'cat-baby', title: 'Nombrá un Pokémon...', label: 'Bebé', ruleType: 'baby', value: true },
-  { id: 'cat-mega', title: 'Nombrá una...', label: 'Megaevolución', ruleType: 'mega', value: true },
-  { id: 'reg-alola', title: 'Nombrá una forma...', label: 'Forma de Alola', ruleType: 'region', value: 'alola' },
-  { id: 'reg-galar', title: 'Nombrá una forma...', label: 'Forma de Galar', ruleType: 'region', value: 'galar' },
-  { id: 'reg-hisui', title: 'Nombrá una forma...', label: 'Forma de Hisui', ruleType: 'region', value: 'hisui' },
-  { id: 'reg-paldea', title: 'Nombrá una forma...', label: 'Forma de Paldea', ruleType: 'region', value: 'paldea' },
-  { id: 'wt-heavy', title: 'Nombrá un Pokémon que...', label: 'Pese más de 100 kg', ruleType: 'weight_gt', value: 1000 },
-  { id: 'wt-superheavy', title: 'Nombrá un Pokémon que...', label: 'Pese más de 250 kg', ruleType: 'weight_gt', value: 2500 },
-  { id: 'wt-light', title: 'Nombrá un Pokémon que...', label: 'Pese menos de 5 kg', ruleType: 'weight_lt', value: 50 },
-  { id: 'ht-tall', title: 'Nombrá un Pokémon que...', label: 'Mida más de 2 metros', ruleType: 'height_gt', value: 20 },
-  { id: 'ht-small', title: 'Nombrá un Pokémon que...', label: 'Mida menos de 0.5 metros', ruleType: 'height_lt', value: 5 },
-  { id: 'dual-any', title: 'Nombrá un Pokémon que...', label: 'Tenga exactamente 2 tipos', ruleType: 'dual_type', value: true },
-  { id: 'mono-any', title: 'Nombrá un Pokémon que...', label: 'Tenga un solo tipo', ruleType: 'mono_type', value: true },
-  { id: 'col-blue', title: 'Nombrá un Pokémon de color...', label: 'Azul', ruleType: 'color', value: 'blue' },
-  { id: 'col-red', title: 'Nombrá un Pokémon de color...', label: 'Rojo', ruleType: 'color', value: 'red' },
-  { id: 'col-green', title: 'Nombrá un Pokémon de color...', label: 'Verde', ruleType: 'color', value: 'green' },
-  { id: 'col-yellow', title: 'Nombrá un Pokémon de color...', label: 'Amarillo', ruleType: 'color', value: 'yellow' },
-  { id: 'col-purple', title: 'Nombrá un Pokémon de color...', label: 'Morado', ruleType: 'color', value: 'purple' },
-  { id: 'col-pink', title: 'Nombrá un Pokémon de color...', label: 'Rosa', ruleType: 'color', value: 'pink' },
-  { id: 'col-black', title: 'Nombrá un Pokémon de color...', label: 'Negro', ruleType: 'color', value: 'black' },
-  { id: 'col-white', title: 'Nombrá un Pokémon de color...', label: 'Blanco', ruleType: 'color', value: 'white' },
-  { id: 'col-brown', title: 'Nombrá un Pokémon de color...', label: 'Marrón', ruleType: 'color', value: 'brown' },
-  { id: 'col-gray', title: 'Nombrá un Pokémon de color...', label: 'Gris', ruleType: 'color', value: 'gray' },
+const AVATAR_COLORS = [
+  { id: 'red', hex: '#ef4444', label: 'Rojo' },
+  { id: 'orange', hex: '#f97316', label: 'Naranja' },
+  { id: 'pink', hex: '#ec4899', label: 'Rosa' },
+  { id: 'emerald', hex: '#10b981', label: 'Verde' },
+  { id: 'purple', hex: '#a855f7', label: 'Morado' },
+  { id: 'cyan', hex: '#06b6d4', label: 'Cian' }
 ];
 
-const pickNextPrompt = (usedIds = [], lastRuleType = null) => {
-  let pool = PROMPTS_BANK.filter((p) => !usedIds.includes(p.id));
-  if (pool.length === 0) pool = [...PROMPTS_BANK];
-  const diversePool = lastRuleType ? pool.filter((p) => p.ruleType !== lastRuleType) : pool;
-  const finalPool = diversePool.length > 0 ? diversePool : pool;
-  return finalPool[Math.floor(Math.random() * finalPool.length)];
-};
+const PROMPTS = [
+  { id: 'paldea', text: 'Un Pokémon de la región de Paldea', spoilerTokens: ['paldea', 'paldean'] },
+  { id: 'alola', text: 'Un Pokémon de la región de Alola', spoilerTokens: ['alola', 'alolan'] },
+  { id: 'galar', text: 'Un Pokémon de la región de Galar', spoilerTokens: ['galar', 'galarian'] },
+  { id: 'hisui', text: 'Un Pokémon de la región de Hisui', spoilerTokens: ['hisui', 'hisuian'] },
+  { id: 'mega', text: 'Un Pokémon con Megaevolución', spoilerTokens: ['mega'] },
+  { id: 'fire', text: 'Un Pokémon de tipo Fuego', spoilerTokens: ['fire', 'fuego'] },
+  { id: 'water', text: 'Un Pokémon de tipo Agua', spoilerTokens: ['water', 'agua'] },
+  { id: 'ghost', text: 'Un Pokémon de tipo Fantasma', spoilerTokens: ['ghost', 'fantasma'] },
+  { id: 'dragon', text: 'Un Pokémon de tipo Dragón', spoilerTokens: ['dragon'] },
+  { id: 'bug', text: 'Un Pokémon de tipo Bicho', spoilerTokens: ['bug', 'bicho'] },
+  { id: 'kanto', text: 'Un Pokémon clásico de Kanto', spoilerTokens: ['kanto'] },
+  { id: 'starter', text: 'Un Pokémon inicial de cualquier región', spoilerTokens: [] },
+  { id: 'fossil', text: 'Un Pokémon fósil o prehistórico', spoilerTokens: [] },
+  { id: 'shiny', text: 'Un Pokémon que sea famoso por su color oscuro o negro', spoilerTokens: [] }
+];
 
-const generateRoomCode = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 5; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+// Capas geológicas según la profundidad (bloques totales cavados)
+const GEOLOGY_LAYERS = [
+  { min: 0, name: 'TIERRA', bg: 'from-amber-900 via-amber-800 to-stone-800', border: 'border-amber-700', badge: 'bg-amber-900/90 text-amber-200' },
+  { min: 15, name: 'ROCA', bg: 'from-stone-700 via-stone-600 to-stone-800', border: 'border-stone-500', badge: 'bg-stone-800/90 text-stone-200' },
+  { min: 35, name: 'PIZARRA', bg: 'from-slate-800 via-slate-700 to-slate-900', border: 'border-slate-500', badge: 'bg-slate-900/90 text-slate-200' },
+  { min: 60, name: 'OBSIDIANA', bg: 'from-purple-950 via-indigo-950 to-stone-950', border: 'border-purple-700', badge: 'bg-purple-950/90 text-purple-200' },
+  { min: 90, name: 'MAGMA', bg: 'from-red-950 via-orange-950 to-stone-950', border: 'border-orange-600', badge: 'bg-red-950/90 text-orange-200' }
+];
+
+function getLayerByDepth(depth) {
+  let current = GEOLOGY_LAYERS[0];
+  for (const layer of GEOLOGY_LAYERS) {
+    if (depth >= layer.min) current = layer;
   }
-  return code;
-};
+  return current;
+}
 
-const MINER_COLORS = [
-  { id: 'red', bg: 'bg-red-500', hat: '#ef4444', shirt: '#3b82f6' },
-  { id: 'orange', bg: 'bg-orange-500', hat: '#f97316', shirt: '#facc15' },
-  { id: 'pink', bg: 'bg-pink-500', hat: '#ec4899', shirt: '#1f2937' },
-  { id: 'emerald', bg: 'bg-emerald-500', hat: '#10b981', shirt: '#0f172a' },
-  { id: 'purple', bg: 'bg-purple-500', hat: '#a855f7', shirt: '#312e81' },
-  { id: 'cyan', bg: 'bg-cyan-500', hat: '#06b6d4', shirt: '#1e293b' },
-];
+// ============================================================================
+// UTILIDADES: NORMALIZACIÓN, LEVENSHTEIN Y RAREZA
+// ============================================================================
 
-const BOT_NAMES = ['BrockBot', 'MistyBot', 'CynthiaBot', 'NBot', 'RedBot'];
-
-const normalizeText = (str) =>
-  (str || '')
-    .toString()
-    .trim()
+function normalizeText(str = '') {
+  return str
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '-');
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim();
+}
 
-const formatPokemonName = (slug) =>
-  (slug || '')
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function findClosestPokemon(input, pokemonList) {
+  const norm = normalizeText(input);
+  if (!norm || !pokemonList.length) return null;
+
+  // Coincidencia exacta
+  const exact = pokemonList.find((p) => normalizeText(p.name) === norm);
+  if (exact) return exact;
+
+  // Búsqueda por distancia de Levenshtein (tolerancia a errores tipográficos)
+  let best = null;
+  let bestDist = Infinity;
+  for (const p of pokemonList) {
+    const pNorm = normalizeText(p.name);
+    const dist = levenshtein(norm, pNorm);
+    const maxAllowed = pNorm.length <= 5 ? 1 : pNorm.length <= 8 ? 2 : 3;
+    if (dist <= maxAllowed && dist < bestDist) {
+      bestDist = dist;
+      best = p;
+    }
+  }
+  return best;
+}
+
+// Calcula cuántos bloques se cavan según el nombre (determinístico y equilibrado)
+function computeDigBlocks(pokemonName) {
+  if (!pokemonName) return 0;
+  const popular = ['pikachu', 'charizard', 'charmander', 'bulbasaur', 'squirtle', 'eevee', 'mewtwo', 'lucario', 'gengar', 'greninja'];
+  const norm = normalizeText(pokemonName);
+  if (popular.includes(norm)) return 3 + (norm.length % 3); // Pokémon muy famosos cavan menos
+
+  let hash = 0;
+  for (let i = 0; i < norm.length; i++) {
+    hash = (hash * 31 + norm.charCodeAt(i)) % 97;
+  }
+  return 6 + (hash % 15); // Entre 6 y 20 bloques para Pokémon más raros
+}
+
+function formatDisplayName(name) {
+  if (!name) return '';
+  return name
     .split('-')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
-
-// Caché global en memoria
-const pokemonDetailsCache = new Map();
-
-async function fetchPokemonDetails(nameOrSlug) {
-  const key = normalizeText(nameOrSlug);
-  if (!key) return null;
-  if (pokemonDetailsCache.has(key)) {
-    return pokemonDetailsCache.get(key);
-  }
-
-  try {
-    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(key)}`);
-    if (!res.ok) return null;
-    const data = await res.json();
-
-    let speciesData = {
-      is_legendary: false,
-      is_mythical: false,
-      is_baby: false,
-      capture_rate: 45,
-      color: { name: 'unknown' },
-      generation: { name: 'generation-i' },
-    };
-
-    try {
-      if (data.species?.url) {
-        const spRes = await fetch(data.species.url);
-        if (spRes.ok) {
-          speciesData = await spRes.json();
-        }
-      }
-    } catch (_) {
-      // Fallback silencioso si falla species
-    }
-
-    const sprite =
-      data.sprites?.front_default ||
-      data.sprites?.other?.['official-artwork']?.front_default ||
-      '';
-
-    const details = {
-      id: data.id,
-      name: data.name,
-      displayName: formatPokemonName(data.name),
-      types: (data.types || []).map((t) => t.type.name),
-      weight: data.weight || 0, // en hectogramos (1000 = 100 kg)
-      height: data.height || 0, // en decímetros (20 = 2.0 m)
-      color: speciesData.color?.name || 'unknown',
-      sprite,
-      generation: GEN_MAP[speciesData.generation?.name] || 1,
-      captureRate: speciesData.capture_rate ?? 45,
-      isLegendary: !!speciesData.is_legendary,
-      isMythical: !!speciesData.is_mythical,
-      isBaby: !!speciesData.is_baby,
-    };
-
-    pokemonDetailsCache.set(key, details);
-    pokemonDetailsCache.set(data.name, details);
-    return details;
-  } catch (err) {
-    console.error('Error al consultar PokéAPI:', err);
-    return null;
-  }
 }
 
-function validateAgainstPrompt(details, prompt) {
-  if (!details || !prompt) return false;
-  if (prompt.ruleType === 'custom') return true;
-  if (prompt.ruleType === 'type') return details.types.includes(prompt.value);
-  if (prompt.ruleType === 'gen') return details.generation === prompt.value;
-  if (prompt.ruleType === 'legendary') return details.isLegendary;
-  if (prompt.ruleType === 'mythical') return details.isMythical;
-  if (prompt.ruleType === 'baby') return details.isBaby;
-  if (prompt.ruleType === 'mega') return details.name.includes('-mega');
-  if (prompt.ruleType === 'region') return details.name.includes(`-${prompt.value}`);
-  if (prompt.ruleType === 'weight_gt') return details.weight > prompt.value;
-  if (prompt.ruleType === 'weight_lt') return details.weight < prompt.value;
-  if (prompt.ruleType === 'height_gt') return details.height > prompt.value;
-  if (prompt.ruleType === 'height_lt') return details.height < prompt.value;
-  if (prompt.ruleType === 'dual_type') return details.types.length === 2;
-  if (prompt.ruleType === 'mono_type') return details.types.length === 1;
-  if (prompt.ruleType === 'color') return details.color === prompt.value;
-  return true;
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 4; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
 }
 
-function calculateRarityScore(details, duplicateCount) {
-  if (!details) {
-    return { tier: 'COMÚN', baseBlocks: 0, finalBlocks: 0, penalized: false };
-  }
+// ============================================================================
+// COMPONENTE PRINCIPAL
+// ============================================================================
 
-  const baseName = details.name.split('-')[0];
-  let score = 0; // 0 = más común, 100 = más raro
-
-  if (MAINSTREAM_POKEMON.has(details.name) || MAINSTREAM_POKEMON.has(baseName)) {
-    score = 15;
-  } else if (OBSCURE_POKEMON.has(details.name) || OBSCURE_POKEMON.has(baseName)) {
-    score = 88;
-  } else {
-    // Heurística basada en datos reales de PokéAPI
-    score = 48;
-    // Generaciones 1-4 suelen ser más recordadas
-    if (details.generation <= 2) score -= 18;
-    else if (details.generation <= 4) score -= 8;
-    else if (details.generation >= 5 && details.generation <= 7) score += 14;
-    else score += 18;
-
-    // Legendarios y singulares suelen estar más presentes en la memoria
-    if (details.isLegendary || details.isMythical) score -= 18;
-    if (details.isBaby) score += 10;
-
-    // Formas regionales/alternas suelen ser menos obvias
-    if (
-      details.name.includes('-alola') ||
-      details.name.includes('-galar') ||
-      details.name.includes('-hisui') ||
-      details.name.includes('-paldea')
-    ) {
-      score += 18;
-    }
-
-    // Ratio de captura alto (comunes en ruta) o muy bajo (icónicos)
-    if (details.captureRate <= 45) score -= 8;
-    else if (details.captureRate >= 190) score += 10;
-  }
-
-  // Determinar tier base
-  let tierIndex = 0; // 0: COMÚN, 1: RARO, 2: ÉPICO, 3: LEGENDARIO
-  if (score >= 78) tierIndex = 3;
-  else if (score >= 58) tierIndex = 2;
-  else if (score >= 34) tierIndex = 1;
-  else tierIndex = 0;
-
-  // Penalización por coincidencia en la misma sala
-  let penalized = false;
-  if (duplicateCount > 1) {
-    tierIndex = Math.max(0, tierIndex - 1);
-    penalized = true;
-  }
-
-  const TIERS = [
-    { tier: 'COMÚN', blocks: 8 },
-    { tier: 'RARO', blocks: 12 },
-    { tier: 'ÉPICO', blocks: 16 },
-    { tier: 'LEGENDARIO', blocks: 20 },
-  ];
-
-  const chosen = TIERS[tierIndex];
-  const finalBlocks = penalized ? Math.max(4, chosen.blocks - 4) : chosen.blocks;
-
-  return {
-    tier: chosen.tier,
-    baseBlocks: chosen.blocks,
-    finalBlocks,
-    penalized,
-  };
-}
-
-// ==========================================
-// 5. SUBCOMPONENTES DE UI PIXEL-ART
-// ==========================================
-const MinerSprite = ({ colorCfg, isDigging }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className={`w-12 h-12 mx-auto drop-shadow-[0_2px_0_rgba(0,0,0,0.8)] ${
-      isDigging ? 'animate-dig-bounce' : ''
-    }`}
-    shapeRendering="crispEdges"
-  >
-    {/* Sombrero */}
-    <rect x="6" y="3" width="12" height="3" fill={colorCfg?.hat || '#ef4444'} />
-    <rect x="5" y="6" width="14" height="2" fill={colorCfg?.hat || '#ef4444'} />
-    {/* Cara */}
-    <rect x="7" y="8" width="10" height="5" fill="#fcd3b0" />
-    <rect x="9" y="9" width="2" height="2" fill="#111827" />
-    <rect x="13" y="9" width="2" height="2" fill="#111827" />
-    {/* Cuerpo */}
-    <rect x="6" y="13" width="12" height="5" fill={colorCfg?.shirt || '#3b82f6'} />
-    {/* Pantalón / Botas */}
-    <rect x="7" y="18" width="4" height="4" fill="#1f2937" />
-    <rect x="13" y="18" width="4" height="4" fill="#1f2937" />
-    {/* Pico */}
-    <g className={isDigging ? 'origin-[18px_14px] animate-pickaxe-swing' : ''}>
-      <rect x="17" y="8" width="2" height="8" fill="#92400e" />
-      <rect x="15" y="6" width="6" height="2" fill="#cbd5e1" />
-      <rect x="14" y="7" width="2" height="2" fill="#94a3b8" />
-      <rect x="20" y="7" width="2" height="2" fill="#94a3b8" />
-    </g>
-  </svg>
-);
-
-const RarityBadge = ({ tier, isValid }) => {
-  if (isValid === false) {
-    return (
-      <span className="inline-block px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border-2 border-red-900 bg-red-600 text-white shadow-[0_2px_0_#000]">
-        INVÁLIDO
-      </span>
-    );
-  }
-  const styles = {
-    COMÚN: 'bg-emerald-600 border-emerald-950 text-emerald-50',
-    RARO: 'bg-sky-600 border-sky-950 text-sky-50',
-    ÉPICO: 'bg-purple-600 border-purple-950 text-purple-50',
-    LEGENDARIO: 'bg-amber-500 border-amber-950 text-amber-950',
-  };
-  return (
-    <span
-      className={`inline-block px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border-2 shadow-[0_2px_0_#000] ${
-        styles[tier] || styles.COMÚN
-      }`}
-    >
-      {tier || 'COMÚN'}
-    </span>
-  );
-};
-
-// ==========================================
-// 6. COMPONENTE PRINCIPAL
-// ==========================================
 export default function App() {
-  // Autenticación y sala
-  const [user, setUser] = useState(null);
-  const [roomCodeInput, setRoomCodeInput] = useState('');
-  const [playerName, setPlayerName] = useState('');
-  const [selectedColor, setSelectedColor] = useState(MINER_COLORS[0].id);
-  const [activeRoomCode, setActiveRoomCode] = useState(null);
-  const [roomData, setRoomData] = useState(null);
-  const [isLocalBotMode, setIsLocalBotMode] = useState(false);
-  const [botCount, setBotCount] = useState(2);
+  // ---- Estado de Audio (/musica.mp3) ----
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(0.35);
+  const audioRef = useRef(null);
 
-  // PokéAPI Index
-  const [pokemonIndex, setPokemonIndex] = useState([]);
-  const [isLoadingIndex, setIsLoadingIndex] = useState(true);
-
-  // Estados de juego e interfaz
-  const [guessInput, setGuessInput] = useState('');
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRevealing, setIsRevealing] = useState(false);
-  const [customPromptText, setCustomPromptText] = useState('');
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
-  const [validationError, setValidationError] = useState('');
-  const [shakeInput, setShakeInput] = useState(false);
-  const [customTimerInput, setCustomTimerInput] = useState('25');
-  const [timeLeft, setTimeLeft] = useState(null);
-
-  const searchRef = useRef(null);
-  const autoRevealTriggeredRef = useRef(false);
-
-  const showToast = useCallback((msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  }, []);
-
-  const triggerInputError = useCallback((msg) => {
-    setValidationError(msg);
-    setShakeInput(true);
-    setTimeout(() => setShakeInput(false), 450);
-  }, []);
-
-  const getValidationFailureReason = useCallback((details, prompt) => {
-    if (!details || !prompt) return 'No se pudo validar el Pokémon.';
-    if (prompt.ruleType === 'type') {
-      const actualTypes = details.types
-        .map((t) => TYPE_TRANSLATIONS[t] || t)
-        .join(' / ');
-      return `${details.displayName} es ${actualTypes || 'de otro tipo'}, no ${prompt.label}.`;
-    }
-    if (prompt.ruleType === 'gen') {
-      return `${details.displayName} es de la ${details.generation}.ª Generación, no de la ${prompt.value}.ª.`;
-    }
-    if (prompt.ruleType === 'legendary') {
-      return `${details.displayName} no es un Pokémon Legendario.`;
-    }
-    if (prompt.ruleType === 'mythical') {
-      return `${details.displayName} no es un Pokémon Singular (Mítico).`;
-    }
-    if (prompt.ruleType === 'baby') {
-      return `${details.displayName} no es un Pokémon Bebé.`;
-    }
-    if (prompt.ruleType === 'mega') {
-      return `${details.displayName} no es una Megaevolución.`;
-    }
-    if (prompt.ruleType === 'region') {
-      return `${details.displayName} no es una ${prompt.label}.`;
-    }
-    if (prompt.ruleType === 'weight_gt') {
-      const kg = (details.weight / 10).toFixed(1);
-      return `${details.displayName} pesa ${kg} kg (necesita más de ${prompt.value / 10} kg).`;
-    }
-    if (prompt.ruleType === 'weight_lt') {
-      const kg = (details.weight / 10).toFixed(1);
-      return `${details.displayName} pesa ${kg} kg (necesita menos de ${prompt.value / 10} kg).`;
-    }
-    if (prompt.ruleType === 'height_gt') {
-      const m = (details.height / 10).toFixed(1);
-      return `${details.displayName} mide ${m} m (necesita más de ${prompt.value / 10} m).`;
-    }
-    if (prompt.ruleType === 'height_lt') {
-      const m = (details.height / 10).toFixed(1);
-      return `${details.displayName} mide ${m} m (necesita menos de ${prompt.value / 10} m).`;
-    }
-    if (prompt.ruleType === 'dual_type') {
-      return `${details.displayName} tiene solo 1 tipo (necesita 2 tipos).`;
-    }
-    if (prompt.ruleType === 'mono_type') {
-      return `${details.displayName} tiene ${details.types.length} tipos (necesita solo 1 tipo).`;
-    }
-    if (prompt.ruleType === 'color') {
-      return `${details.displayName} no está registrado como color ${prompt.label} en la Pokédex.`;
-    }
-    return `${details.displayName} no cumple con la categoría indicada.`;
-  }, []);
-
-  // RULE 3: Auth FIRST
   useEffect(() => {
-    if (!auth) return;
-    const initAuth = async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (err) {
-        console.error('Error de autenticación:', err);
-      }
+    const audio = new Audio('/musica.mp3');
+    audio.loop = true;
+    audio.volume = musicVolume;
+    audioRef.current = audio;
+
+    return () => {
+      audio.pause();
+      audioRef.current = null;
     };
-    initAuth();
-    const unsubscribe = onAuthStateChanged(auth, setUser);
-    return () => unsubscribe();
   }, []);
 
-  // Cargar índice completo de PokéAPI al inicio
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = musicVolume;
+    }
+  }, [musicVolume]);
+
+  const toggleMusic = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (musicEnabled) {
+      audio.pause();
+      setMusicEnabled(false);
+    } else {
+      try {
+        await audio.play();
+        setMusicEnabled(true);
+      } catch (err) {
+        console.warn('No se pudo reproducir /musica.mp3:', err);
+      }
+    }
+  };
+
+  // ---- Estado de Datos PokéAPI ----
+  const [pokemonList, setPokemonList] = useState([]);
+  const [loadingApi, setLoadingApi] = useState(true);
+
   useEffect(() => {
     let active = true;
-    const loadIndex = async () => {
-      try {
-        const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1500');
-        const data = await res.json();
-        if (active && data?.results) {
-          setPokemonIndex(
-            data.results.map((p) => ({
-              name: p.name,
-              display: formatPokemonName(p.name),
-            }))
-          );
-        }
-      } catch (err) {
-        console.error('Error cargando índice PokéAPI:', err);
-      } finally {
-        if (active) setIsLoadingIndex(false);
-      }
-    };
-    loadIndex();
+    fetch('https://pokeapi.co/api/v2/pokemon?limit=1351')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        const list = (data.results || []).map((item, idx) => ({
+          id: idx + 1,
+          name: item.name
+        }));
+        setPokemonList(list);
+        setLoadingApi(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPokemonList([
+          { id: 1, name: 'bulbasaur' },
+          { id: 4, name: 'charmander' },
+          { id: 7, name: 'squirtle' },
+          { id: 25, name: 'pikachu' },
+          { id: 94, name: 'gengar' },
+          { id: 133, name: 'eevee' },
+          { id: 150, name: 'mewtwo' },
+          { id: 448, name: 'lucario' },
+          { id: 658, name: 'greninja' },
+          { id: 906, name: 'sprigatito' }
+        ]);
+        setLoadingApi(false);
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  // Escuchar cambios de sala en Firestore (RULE 1 & 2)
-  useEffect(() => {
-    if (!user || !db || !activeRoomCode || isLocalBotMode) return;
-    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', activeRoomCode);
-    const unsub = onSnapshot(
-      roomRef,
-      (snap) => {
-        if (snap.exists()) {
-          setRoomData(snap.data());
-        } else {
-          showToast('La sala ya no existe.');
-          setActiveRoomCode(null);
-          setRoomData(null);
-        }
-      },
-      (err) => {
-        console.error('Error leyendo sala:', err);
-        showToast('Error de conexión con la sala.');
-      }
-    );
-    return () => unsub();
-  }, [user, activeRoomCode, isLocalBotMode, showToast]);
+  // ---- Estado de Navegación y Sala ----
+  const [screen, setScreen] = useState('home'); // 'home' | 'lobby' | 'playing' | 'revealing' | 'results'
+  const [playerName, setPlayerName] = useState('');
+  const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0].hex);
+  const [joinCode, setJoinCode] = useState('');
+  const [roomCode, setRoomCode] = useState('');
+  const [botCount, setBotCount] = useState(1);
+  const [totalRounds, setTotalRounds] = useState(5);
+  const [roundDuration, setRoundDuration] = useState(30);
+  const [customLobbyPrompt, setCustomLobbyPrompt] = useState('');
+  const [isHost, setIsHost] = useState(true);
 
-  const myId = isLocalBotMode ? 'local-host' : user?.uid;
-  const isHost = roomData?.hostId === myId;
-  const playersList = useMemo(() => {
-    if (!roomData?.players) return [];
-    return Object.values(roomData.players).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-  }, [roomData?.players]);
+  // ---- Estado de Partida ----
+  const [players, setPlayers] = useState([]);
+  const [round, setRound] = useState(1);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [usedPromptIds, setUsedPromptIds] = useState([]);
+  const [currentPrompt, setCurrentPrompt] = useState(PROMPTS[0]);
+  const [answerInput, setAnswerInput] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [digAnimationKey, setDigAnimationKey] = useState(0);
 
-  const allPlayersReady = useMemo(() => {
-    return playersList.length > 0 && playersList.every((p) => p.ready);
-  }, [playersList]);
+  const searchRef = useRef(null);
+  const myPlayer = players.find((p) => !p.isBot) || players[0];
 
-  const timerDuration = roomData?.settings?.timerSec || 0;
-  const isTimeUp = timerDuration > 0 && timeLeft === 0 && roomData?.status === 'playing';
+  // Sugerencias inteligentes sin spoilers de la consigna
+  const suggestions = useMemo(() => {
+    const q = normalizeText(answerInput);
+    if (!q || q.length < 2 || !pokemonList.length) return [];
 
-  // Temporizador sincronizado desde roundStartedAt
-  useEffect(() => {
-    if (!roomData || roomData.status !== 'playing' || !timerDuration) {
-      setTimeLeft(null);
-      autoRevealTriggeredRef.current = false;
-      return;
-    }
+    const spoilerTokens = (currentPrompt?.spoilerTokens || []).map(normalizeText);
+    return pokemonList
+      .filter((p) => {
+        const pNorm = normalizeText(p.name);
+        if (!pNorm.includes(q)) return false;
+        // Evita recomendar Pokémon cuyo nombre contiene la pista directa (ej. "-paldea")
+        const hasSpoiler = spoilerTokens.some((token) => token && pNorm.includes(token));
+        if (hasSpoiler) return false;
+        return true;
+      })
+      .slice(0, 6);
+  }, [answerInput, pokemonList, currentPrompt]);
 
-    if (allPlayersReady) {
-      return;
-    }
-
-    const computeRemaining = () => {
-      const startedAt = roomData.roundStartedAt || Date.now();
-      const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
-      return Math.max(0, timerDuration - elapsedSec);
-    };
-
-    setTimeLeft(computeRemaining());
-    const interval = setInterval(() => {
-      const rem = computeRemaining();
-      setTimeLeft(rem);
-    }, 250);
-
-    return () => clearInterval(interval);
-  }, [
-    roomData?.status,
-    roomData?.currentRound,
-    roomData?.roundStartedAt,
-    timerDuration,
-    allPlayersReady,
-  ]);
-
-  // Bots responden en tiempos aleatorios dentro del límite del timer
-  useEffect(() => {
-    if (!isLocalBotMode || !roomData || roomData.status !== 'playing') return;
-    const unreadyBots = Object.values(roomData.players || {}).filter((p) => p.isBot && !p.ready);
-    if (unreadyBots.length === 0) return;
-
-    const maxDelayMs = timerDuration > 0 ? Math.max(2000, (timerDuration - 2) * 1000) : 5000;
-    const timers = unreadyBots.map((bot) => {
-      const delay = 1500 + Math.floor(Math.random() * Math.max(1000, maxDelayMs - 1500));
-      return setTimeout(async () => {
-        const pick = await pickBotGuessForPrompt(roomData.currentPrompt);
-        setRoomData((prev) => {
-          if (!prev || prev.status !== 'playing' || prev.currentRound !== roomData.currentRound) {
-            return prev;
-          }
-          if (prev.players?.[bot.id]?.ready) return prev;
-          return {
-            ...prev,
-            players: {
-              ...prev.players,
-              [bot.id]: {
-                ...prev.players[bot.id],
-                guess: pick,
-                ready: true,
-              },
-            },
-          };
-        });
-      }, delay);
-    });
-
-    return () => timers.forEach(clearTimeout);
-  }, [isLocalBotMode, roomData?.status, roomData?.currentRound, timerDuration]);
-
-  // Cerrar dropdown de autocompletado al hacer click fuera
+  // Cierra el menú de sugerencias al hacer clic afuera
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
@@ -724,1280 +285,706 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const suggestions = useMemo(() => {
-    const q = normalizeText(guessInput);
-    if (!q || pokemonIndex.length === 0) return [];
-    const starts = [];
-    const includes = [];
-    for (const item of pokemonIndex) {
-      if (item.name.startsWith(q)) starts.push(item);
-      else if (item.name.includes(q)) includes.push(item);
-      if (starts.length >= 6) break;
-    }
-    return [...starts, ...includes].slice(0, 6);
-  }, [guessInput, pokemonIndex]);
+  // Temporizador de ronda
+  useEffect(() => {
+    if (screen !== 'playing') return;
+    if (timeLeft <= 0) return;
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [screen, timeLeft]);
 
-  const myPlayer = myId ? roomData?.players?.[myId] : null;
-  const currentPrompt = roomData?.currentPrompt || PROMPTS_BANK[0];
+  // Los bots responden automáticamente durante la ronda
+  useEffect(() => {
+    if (screen !== 'playing' || !pokemonList.length) return;
+    const pendingBots = players.filter((p) => p.isBot && !p.lockedAnswer);
+    if (!pendingBots.length) return;
 
-  // Helpers para escribir estado (Firestore o Local Bot Mode)
-  const persistRoomUpdate = async (updater) => {
-    if (isLocalBotMode) {
-      setRoomData((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
-        return { ...next };
-      });
-      return;
-    }
-    if (!db || !activeRoomCode || !user) return;
-    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', activeRoomCode);
-    const next = typeof updater === 'function' ? updater(roomData) : updater;
-    await setDoc(roomRef, next);
-  };
+    const timers = pendingBots.map((bot) => {
+      const delay = 1500 + Math.random() * 5000;
+      return setTimeout(() => {
+        setPlayers((prev) =>
+          prev.map((p) => {
+            if (p.id !== bot.id || p.lockedAnswer) return p;
+            const pick = pokemonList[Math.floor(Math.random() * Math.min(pokemonList.length, 600))];
+            return {
+              ...p,
+              lockedAnswer: pick.name,
+              matchedDisplay: formatDisplayName(pick.name)
+            };
+          })
+        );
+      }, delay);
+    });
 
-  // Crear sala online
-  const handleCreateRoom = async () => {
-    if (!playerName.trim()) {
-      showToast('Escribe tu nombre de entrenador.');
-      return;
-    }
-    if (!user || !db) {
-      showToast('Esperando conexión con el servidor...');
-      return;
-    }
+    return () => timers.forEach(clearTimeout);
+  }, [screen, round, pokemonList]);
+
+  // ---- Acciones de Sala ----
+  const createRoom = (withBots = false) => {
+    const name = playerName.trim() || 'Minero';
     const code = generateRoomCode();
-    const initialRoom = {
-      code,
-      hostId: user.uid,
-      status: 'lobby', // lobby | playing | revealed | finished
-      currentRound: 1,
-      roundStartedAt: null,
-      settings: {
-        totalRounds: 7,
-        timerSec: 30,
-        antiRepeat: true,
-        strictValidation: true,
-        autoReveal: false,
-      },
-      usedPokemon: [],
-      currentPrompt: PROMPTS_BANK[0],
-      players: {
-        [user.uid]: {
-          id: user.uid,
-          name: playerName.trim(),
-          color: selectedColor,
-          isBot: false,
-          score: 0,
-          joinedAt: Date.now(),
-          guess: null,
-          ready: false,
-          roundResult: null,
-        },
-      },
-      history: [],
+    const human = {
+      id: 'me',
+      name,
+      color: selectedColor,
+      isBot: false,
+      depth: 0,
+      lastGain: 0,
+      lockedAnswer: '',
+      matchedDisplay: ''
     };
-    try {
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code);
-      await setDoc(roomRef, initialRoom);
-      setIsLocalBotMode(false);
-      setActiveRoomCode(code);
-    } catch (err) {
-      console.error(err);
-      showToast('No se pudo crear la sala.');
-    }
-  };
 
-  // Unirse a sala online
-  const handleJoinRoom = async () => {
-    if (!playerName.trim()) {
-      showToast('Escribe tu nombre de entrenador.');
-      return;
-    }
-    const code = roomCodeInput.trim().toUpperCase();
-    if (!code) {
-      showToast('Ingresa un código de sala.');
-      return;
-    }
-    if (!user || !db) {
-      showToast('Esperando conexión...');
-      return;
-    }
-    try {
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', code);
-      const snap = await getDoc(roomRef);
-      if (!snap.exists()) {
-        showToast('No se encontró una sala con ese código.');
-        return;
-      }
-      const data = snap.data();
-      const count = Object.keys(data.players || {}).length;
-      if (count >= 6 && !data.players?.[user.uid]) {
-        showToast('Sala llena (6/6 jugadores).');
-        return;
-      }
-      await updateDoc(roomRef, {
-        [`players.${user.uid}`]: {
-          id: user.uid,
-          name: playerName.trim(),
-          color: selectedColor,
-          isBot: false,
-          score: data.players?.[user.uid]?.score || 0,
-          joinedAt: Date.now(),
-          guess: null,
-          ready: false,
-          roundResult: null,
-        },
+    const bots = [];
+    const numBots = withBots ? botCount : 0;
+    const botNames = ['BrockBot', 'MistyBot', 'CinthiaBot', 'RedBot', 'NBot'];
+    for (let i = 0; i < numBots; i++) {
+      bots.push({
+        id: `bot-${i + 1}`,
+        name: botNames[i % botNames.length],
+        color: AVATAR_COLORS[(i + 2) % AVATAR_COLORS.length].hex,
+        isBot: true,
+        depth: 0,
+        lastGain: 0,
+        lockedAnswer: '',
+        matchedDisplay: ''
       });
-      setIsLocalBotMode(false);
-      setActiveRoomCode(code);
-    } catch (err) {
-      console.error(err);
-      showToast('Error al unirse a la sala.');
+    }
+
+    setRoomCode(code);
+    setIsHost(true);
+    setPlayers([human, ...bots]);
+    setRound(1);
+    setUsedPromptIds([]);
+    if (withBots) {
+      startRound(1, [], [human, ...bots]);
+    } else {
+      setScreen('lobby');
     }
   };
 
-  // Probar solo / con Bots (1 a 5 bots -> total 2 a 6 columnas)
-  const handleStartBotMode = () => {
-    const name = playerName.trim() || 'Entrenador';
-    const players = {
-      'local-host': {
-        id: 'local-host',
+  const handleJoinRoom = () => {
+    if (!joinCode.trim()) {
+      setFeedback('Ingresa un código de sala válido.');
+      return;
+    }
+    setFeedback('');
+    const name = playerName.trim() || 'Invitado';
+    setRoomCode(joinCode.trim().toUpperCase());
+    setIsHost(true);
+    setPlayers([
+      {
+        id: 'me',
         name,
         color: selectedColor,
         isBot: false,
-        score: 0,
-        joinedAt: Date.now(),
-        guess: null,
-        ready: false,
-        roundResult: null,
-      },
-    };
-    for (let i = 0; i < botCount; i++) {
-      const bid = `bot-${i + 1}`;
-      players[bid] = {
-        id: bid,
-        name: BOT_NAMES[i % BOT_NAMES.length],
-        color: MINER_COLORS[(i + 1) % MINER_COLORS.length].id,
-        isBot: true,
-        score: 0,
-        joinedAt: Date.now() + i + 1,
-        guess: null,
-        ready: true,
-        roundResult: null,
-      };
-    }
-
-    setIsLocalBotMode(true);
-    setActiveRoomCode('BOTS');
-    setRoomData({
-      code: 'BOTS',
-      hostId: 'local-host',
-      status: 'lobby',
-      currentRound: 1,
-      roundStartedAt: null,
-      settings: {
-        totalRounds: 7,
-        timerSec: 30,
-        antiRepeat: true,
-        strictValidation: true,
-        autoReveal: false,
-      },
-      usedPokemon: [],
-      currentPrompt: PROMPTS_BANK[0],
-      players,
-      history: [],
-    });
+        depth: 0,
+        lastGain: 0,
+        lockedAnswer: '',
+        matchedDisplay: ''
+      }
+    ]);
+    setScreen('lobby');
   };
 
-  const pickBotGuessForPrompt = async (prompt) => {
-    // Pool rápido y realista según tipo o aleatorio
-    const typeSamples = {
-      ice: ['dewgong', 'lapras', 'snom', 'glaceon', 'cryogonal', 'eiscue', 'bergmite', 'articuno', 'beartic'],
-      fire: ['charizard', 'heatmor', 'arcanine', 'cinderace', 'torkoal', 'slugma', 'litwick', 'magmar'],
-      water: ['gyarados', 'lumineon', 'luvdisc', 'mudkip', 'finneon', 'quagsire', 'basculin', 'seaking'],
-      grass: ['bulbasaur', 'maractus', 'sunflora', 'sunkern', 'gossifleur', 'cherrim', 'sceptile'],
-      electric: ['pikachu', 'dedenne', 'pincurchin', 'emolga', 'togedemaru', 'luxray', 'raichu'],
-      bug: ['snom', 'volcarona', 'mothim', 'kricketune', 'durant', 'scizor', 'ledian', 'ariados'],
-    };
-    let pool = typeSamples[prompt?.value] || [
-      'pikachu', 'lapras', 'dewgong', 'snom', 'maractus', 'cryogonal',
-      'dunsparce', 'qwilfish', 'gengar', 'lucario', 'stunfisk', 'eiscue',
-    ];
+  const pickPrompt = (usedIds) => {
+    if (customLobbyPrompt.trim()) {
+      return { id: 'custom-lobby', text: customLobbyPrompt.trim(), spoilerTokens: [] };
+    }
+    const available = PROMPTS.filter((p) => !usedIds.includes(p.id));
+    const pool = available.length ? available : PROMPTS;
     return pool[Math.floor(Math.random() * pool.length)];
   };
 
-  const handleStartGame = async () => {
-    const prompt = pickNextPrompt([], null);
-    const nextPlayers = { ...roomData.players };
-    for (const p of Object.values(nextPlayers)) {
-      p.score = 0;
-      p.guess = null;
-      p.ready = false;
-      p.roundResult = null;
-    }
-    autoRevealTriggeredRef.current = false;
-    setValidationError('');
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'playing',
-      currentRound: 1,
-      roundStartedAt: Date.now(),
-      usedPokemon: [],
-      usedPromptIds: [prompt.id],
-      history: [],
-      currentPrompt: prompt,
-      players: nextPlayers,
-    });
-    setGuessInput('');
-  };
-
-  const handleLockGuess = async (overrideName) => {
-    if (isTimeUp) {
-      triggerInputError('¡Se acabó el tiempo! Ya no puedes enviar respuesta.');
-      return;
-    }
-    const raw = (overrideName ?? guessInput).trim();
-    if (!raw) {
-      triggerInputError('Escribe el nombre de un Pokémon.');
-      return;
-    }
-    const slug = normalizeText(raw);
-    setIsSubmitting(true);
+  const startRound = (nextRound, usedIds, currentPlayers = players) => {
+    const prompt = pickPrompt(usedIds);
+    setCurrentPrompt(prompt);
+    setUsedPromptIds([...usedIds, prompt.id]);
+    setRound(nextRound);
+    setTimeLeft(roundDuration);
+    setAnswerInput('');
     setShowSuggestions(false);
-    setValidationError('');
-
-    const details = await fetchPokemonDetails(slug);
-    if (!details) {
-      triggerInputError(`No se encontró "${raw}" en PokéAPI.`);
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (
-      roomData.settings?.antiRepeat &&
-      (roomData.usedPokemon || []).includes(details.name)
-    ) {
-      triggerInputError(`¡${details.displayName} ya se usó en una ronda anterior!`);
-      setIsSubmitting(false);
-      return;
-    }
-
-    const strictOn = roomData.settings?.strictValidation !== false;
-    const isValid = validateAgainstPrompt(details, roomData.currentPrompt);
-    if (strictOn && !isValid) {
-      const reason = getValidationFailureReason(details, roomData.currentPrompt);
-      triggerInputError(`¡No cumple la categoría! ${reason}`);
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (isLocalBotMode) {
-      setRoomData((prev) => ({
-        ...prev,
-        players: {
-          ...prev.players,
-          [myId]: {
-            ...prev.players[myId],
-            guess: details.name,
-            ready: true,
-          },
-        },
-      }));
-    } else {
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'pokemine_rooms', activeRoomCode);
-      await updateDoc(roomRef, {
-        [`players.${myId}.guess`]: details.name,
-        [`players.${myId}.ready`]: true,
-      });
-    }
-    setGuessInput(details.displayName);
-    setIsSubmitting(false);
-    showToast(`¡${details.displayName} bloqueado!`);
+    setFeedback('');
+    setPlayers(
+      currentPlayers.map((p) => ({
+        ...p,
+        lockedAnswer: '',
+        matchedDisplay: '',
+        lastGain: 0
+      }))
+    );
+    setScreen('playing');
   };
 
-  // Revelar y cavar
-  const handleRevealRound = async () => {
-    if (!isHost) return;
-    setIsRevealing(true);
-    setValidationError('');
-    const nextPlayers = { ...roomData.players };
-    const counts = {};
-    const detailsMap = {};
-
-    for (const p of Object.values(nextPlayers)) {
-      if (!p.guess) continue;
-      const d = await fetchPokemonDetails(p.guess);
-      if (d) {
-        detailsMap[p.id] = d;
-        counts[d.name] = (counts[d.name] || 0) + 1;
-      }
+  const handleLockAnswer = () => {
+    if (!myPlayer || myPlayer.lockedAnswer) return;
+    const raw = answerInput.trim();
+    if (!raw) {
+      setFeedback('Escribe el nombre de un Pokémon primero.');
+      return;
     }
 
-    const newlyUsed = [...(roomData.usedPokemon || [])];
-    const roundRecords = [];
+    const match = findClosestPokemon(raw, pokemonList);
+    if (!match) {
+      setFeedback(`No reconocimos "${raw}". Revisa la ortografía.`);
+      return;
+    }
 
-    for (const p of Object.values(nextPlayers)) {
-      const d = detailsMap[p.id];
-      if (!d) {
-        p.roundResult = {
-          pokemonName: p.guess ? formatPokemonName(p.guess) : 'Sin respuesta',
-          sprite: '',
-          tier: 'COMÚN',
-          blocksEarned: 0,
-          isValid: false,
-          penalized: false,
-          overridden: false,
+    const display = formatDisplayName(match.name);
+    const wasTypo = normalizeText(raw) !== normalizeText(match.name);
+
+    setFeedback(
+      wasTypo
+        ? `¡Aceptado por parecido! "${raw}" → ${display}`
+        : `¡Respuesta bloqueada: ${display}!`
+    );
+    setShowSuggestions(false);
+
+    setPlayers((prev) =>
+      prev.map((p) =>
+        p.id === myPlayer.id
+          ? { ...p, lockedAnswer: match.name, matchedDisplay: display }
+          : p
+      )
+    );
+  };
+
+  const allAnswered = players.length > 0 && players.every((p) => Boolean(p.lockedAnswer));
+  const canReveal = allAnswered || timeLeft <= 0;
+
+  const handleRevealAndDig = () => {
+    if (!canReveal) return;
+    setDigAnimationKey((k) => k + 1);
+    setPlayers((prev) =>
+      prev.map((p) => {
+        const gain = p.lockedAnswer ? computeDigBlocks(p.lockedAnswer) : 0;
+        return {
+          ...p,
+          lastGain: gain,
+          depth: p.depth + gain
         };
-        continue;
-      }
+      })
+    );
+    setScreen('revealing');
+  };
 
-      if (!newlyUsed.includes(d.name)) newlyUsed.push(d.name);
-      const isValid = validateAgainstPrompt(d, roomData.currentPrompt);
-      const rarity = calculateRarityScore(d, counts[d.name] || 1);
-      const earned = isValid ? rarity.finalBlocks : 0;
-
-      p.roundResult = {
-        pokemonSlug: d.name,
-        pokemonName: d.displayName,
-        sprite: d.sprite,
-        tier: rarity.tier,
-        baseBlocks: rarity.finalBlocks,
-        blocksEarned: earned,
-        isValid,
-        penalized: rarity.penalized,
-        overridden: false,
-      };
-      p.score = (p.score || 0) + earned;
-
-      roundRecords.push({
-        playerName: p.name,
-        pokemonName: d.displayName,
-        tier: rarity.tier,
-        blocks: earned,
-        isValid,
-      });
+  const handleNextStep = () => {
+    if (round >= totalRounds) {
+      setScreen('results');
+    } else {
+      startRound(round + 1, usedPromptIds);
     }
-
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'revealed',
-      usedPokemon: newlyUsed,
-      players: nextPlayers,
-      history: [...(roomData.history || []), ...roundRecords],
-    });
-
-    setTimeout(() => setIsRevealing(false), 700);
   };
 
-  // Auto-revelar al terminar el tiempo si el anfitrión activó el toggle
-  useEffect(() => {
-    if (
-      isHost &&
-      roomData?.status === 'playing' &&
-      roomData?.settings?.autoReveal &&
-      isTimeUp &&
-      !autoRevealTriggeredRef.current
-    ) {
-      autoRevealTriggeredRef.current = true;
-      handleRevealRound();
-    }
-  }, [isHost, roomData?.status, roomData?.settings?.autoReveal, isTimeUp]);
-
-  // Override manual del anfitrión al revelar
-  const handleHostOverride = async (playerId, forceValid) => {
-    if (!isHost || roomData.status !== 'revealed') return;
-    const nextPlayers = { ...roomData.players };
-    const p = nextPlayers[playerId];
-    if (!p?.roundResult) return;
-
-    const prevEarned = p.roundResult.blocksEarned || 0;
-    const newEarned = forceValid ? p.roundResult.baseBlocks || 8 : 0;
-    const diff = newEarned - prevEarned;
-
-    p.score = Math.max(0, (p.score || 0) + diff);
-    p.roundResult = {
-      ...p.roundResult,
-      isValid: forceValid,
-      blocksEarned: newEarned,
-      overridden: true,
-    };
-
-    await persistRoomUpdate({
-      ...roomData,
-      players: nextPlayers,
-    });
+  const handleReturnToLobby = () => {
+    setRound(1);
+    setUsedPromptIds([]);
+    setAnswerInput('');
+    setFeedback('');
+    setPlayers((prev) =>
+      prev.map((p) => ({
+        ...p,
+        depth: 0,
+        lastGain: 0,
+        lockedAnswer: '',
+        matchedDisplay: ''
+      }))
+    );
+    setScreen('lobby');
   };
 
-  const handleNextRound = async () => {
-    if (!isHost) return;
-    const total = roomData.settings?.totalRounds || 7;
-    if (roomData.currentRound >= total) {
-      await persistRoomUpdate({
-        ...roomData,
-        status: 'finished',
-      });
-      return;
-    }
-
-    const nextRound = roomData.currentRound + 1;
-    const usedIds = roomData.usedPromptIds || [];
-    const nextPrompt = pickNextPrompt(usedIds, roomData.currentPrompt?.ruleType);
-    const nextPlayers = { ...roomData.players };
-
-    for (const p of Object.values(nextPlayers)) {
-      p.guess = null;
-      p.ready = false;
-      p.roundResult = null;
-    }
-
-    autoRevealTriggeredRef.current = false;
-    setValidationError('');
-    await persistRoomUpdate({
-      ...roomData,
-      status: 'playing',
-      currentRound: nextRound,
-      roundStartedAt: Date.now(),
-      usedPromptIds: [...usedIds, nextPrompt.id],
-      currentPrompt: nextPrompt,
-      players: nextPlayers,
-    });
-    setGuessInput('');
-  };
-
-  const handleSetCustomPrompt = async () => {
-    if (!customPromptText.trim() || !isHost) return;
-    const nextPrompt = {
-      id: `custom-${Date.now()}`,
-      title: 'Consigna personalizada:',
-      label: customPromptText.trim(),
-      ruleType: 'custom',
-      value: customPromptText.trim(),
-    };
-    await persistRoomUpdate({
-      ...roomData,
-      currentPrompt: nextPrompt,
-      roundStartedAt: Date.now(),
-    });
-    setCustomPromptText('');
-    showToast('Consigna actualizada y timer reiniciado.');
-  };
-
-  const handleCopyCode = () => {
-    if (!activeRoomCode) return;
-    navigator.clipboard?.writeText(activeRoomCode);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 1800);
-  };
-
-  const handleLeaveRoom = () => {
-    setActiveRoomCode(null);
-    setRoomData(null);
-    setIsLocalBotMode(false);
-    setGuessInput('');
-  };
-
-  // Grid dinámico según cantidad de jugadores (1 a 6)
-  const getGridColsClass = (count) => {
-    if (count <= 1) return 'grid-cols-1 max-w-md mx-auto';
-    if (count === 2) return 'grid-cols-2 max-w-3xl mx-auto';
-    if (count === 3) return 'grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto';
-    if (count === 4) return 'grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto';
-    if (count === 5) return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 max-w-7xl mx-auto';
-    return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 max-w-7xl mx-auto';
-  };
-
-  // Estadísticas finales
-  const finalStats = useMemo(() => {
-    if (!roomData?.history?.length) return { rarest: null, commonest: null };
-    const valid = roomData.history.filter((h) => h.isValid && h.blocks > 0);
-    if (!valid.length) return { rarest: null, commonest: null };
-    const sorted = [...valid].sort((a, b) => b.blocks - a.blocks);
-    return {
-      rarest: sorted[0],
-      commonest: sorted[sorted.length - 1],
-    };
-  }, [roomData?.history]);
+  const sortedPlayers = [...players].sort((a, b) => b.depth - a.depth);
+  const maxDepth = Math.max(10, ...players.map((p) => p.depth));
 
   return (
-    <div className="min-h-screen w-full text-slate-100 font-sans relative overflow-x-hidden mine-bg">
-      {/* Estilos retro pixel-art y animaciones */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
-        .font-pixel { font-family: 'Press Start 2P', monospace; }
-        .font-retro { font-family: 'VT323', monospace; }
-        .mine-bg {
-          background-color: #1c1917;
-          background-image:
-            linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.55)),
-            repeating-linear-gradient(0deg, #292524 0px, #292524 16px, #231f1e 16px, #231f1e 32px),
-            repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 16px, transparent 16px, transparent 32px);
-        }
-        .shaft-stone {
-          background-color: #374151;
-          background-image:
-            radial-gradient(#4b5563 18%, transparent 19%),
-            radial-gradient(#1f2937 18%, transparent 19%),
-            radial-gradient(#fbbf24 10%, transparent 12%),
-            radial-gradient(#38bdf8 8%, transparent 10%);
-          background-size: 28px 28px, 28px 28px, 74px 74px, 92px 92px;
-          background-position: 0 0, 14px 14px, 12px 24px, 48px 10px;
-        }
-        .shaft-dirt {
-          background-color: #5c3a21;
-          background-image:
-            radial-gradient(#4a2e19 20%, transparent 21%),
-            radial-gradient(#71482b 16%, transparent 17%);
-          background-size: 24px 24px;
-          background-position: 0 0, 12px 12px;
-        }
-        @keyframes digBounce {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(6px); }
-        }
-        .animate-dig-bounce { animation: digBounce 0.35s ease-in-out infinite; }
-        @keyframes pickaxeSwing {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(35deg); }
-        }
-        .animate-pickaxe-swing { animation: pickaxeSwing 0.35s ease-in-out infinite; }
-        @keyframes shakeX {
-          0%, 100% { transform: translateX(0); }
-          20% { transform: translateX(-6px); }
-          40% { transform: translateX(6px); }
-          60% { transform: translateX(-4px); }
-          80% { transform: translateX(4px); }
-        }
-        .animate-shake { animation: shakeX 0.35s ease-in-out; }
-        .pixel-border {
-          box-shadow:
-            0 -3px 0 0 #000,
-            0 3px 0 0 #000,
-            -3px 0 0 0 #000,
-            3px 0 0 0 #000;
-        }
-      `}</style>
+    <div className="min-h-screen bg-stone-950 text-stone-100 font-sans relative overflow-x-hidden">
+      {/* Control flotante de música (/musica.mp3) */}
+      <div className="fixed top-4 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-stone-700 bg-stone-900/90 px-3 py-2 shadow-lg backdrop-blur">
+        <button
+          onClick={toggleMusic}
+          title={musicEnabled ? 'Silenciar música' : 'Activar música'}
+          className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-400 transition-colors cursor-pointer"
+        >
+          {musicEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          <span className="hidden sm:inline">{musicEnabled ? 'ON' : 'OFF'}</span>
+        </button>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={musicVolume}
+          onChange={(e) => setMusicVolume(parseFloat(e.target.value))}
+          aria-label="Volumen de la música"
+          className="w-20 accent-amber-500 cursor-pointer"
+        />
+        <span className="w-8 text-right text-[11px] text-stone-400">
+          {Math.round(musicVolume * 100)}%
+        </span>
+      </div>
 
-      {/* Toast flotante */}
-      {toastMsg && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-amber-400 text-stone-950 font-pixel text-[10px] sm:text-xs border-2 border-black shadow-[0_4px_0_#000] rounded-sm">
-          {toastMsg}
-        </div>
-      )}
-
-      {/* ==========================================
-          PANTALLA 1: INICIO / CREAR O UNIRSE
-         ========================================== */}
-      {!roomData && (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-xl bg-stone-900/95 border-4 border-stone-600 p-6 sm:p-8 shadow-[0_8px_0_#000]">
-            <div className="text-center mb-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-900/80 border-2 border-purple-400 text-purple-200 font-pixel text-[10px] mb-3">
+      {/* ================================================================= */}
+      {/* PANTALLA DE INICIO                                                */}
+      {/* ================================================================= */}
+      {screen === 'home' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border-2 border-stone-700 bg-stone-900/95 p-6 shadow-2xl space-y-5">
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-900/60 border border-purple-500/40 px-3 py-1 text-[11px] font-bold tracking-wider text-purple-200 uppercase">
                 <Pickaxe className="w-3.5 h-3.5" />
-                POKÉAPI LIVE • 1–6 JUGADORES
+                PokéAPI Live • 1–6 Jugadores
               </div>
-              <h1 className="font-pixel text-xl sm:text-2xl text-amber-400 drop-shadow-[0_3px_0_#000] leading-snug">
+              <h1 className="text-3xl font-extrabold text-amber-400 tracking-tight">
                 PokéMine Rareza
               </h1>
-              <p className="text-stone-300 text-sm mt-2">
-                Nombra el Pokémon más raro según la consigna. Cuanto menos popular en internet, ¡más bloques cavas!
+              <p className="text-xs text-stone-400">
+                Nombra el Pokémon más raro según la consigna. Cuanto menos popular, ¡más bloques cavas!
               </p>
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block font-pixel text-[10px] text-stone-300 mb-2">
-                  Tu Nombre de Minero
-                </label>
-                <input
-                  type="text"
-                  maxLength={16}
-                  value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  placeholder="Ej. AshKetchum"
-                  className="w-full px-3 py-2.5 bg-stone-950 border-2 border-stone-500 text-white focus:border-amber-400 focus:outline-none text-sm"
-                />
-              </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-stone-300">
+                Tu Nombre de Minero
+              </label>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="Ej. AshKetchum"
+                className="w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
 
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-stone-300">
+                Color de Avatar
+              </label>
+              <div className="flex gap-2">
+                {AVATAR_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedColor(c.hex)}
+                    style={{ backgroundColor: c.hex }}
+                    className={`w-9 h-9 rounded-lg border-2 transition-transform cursor-pointer ${
+                      selectedColor === c.hex
+                        ? 'border-white scale-110 shadow-md'
+                        : 'border-stone-800 opacity-75 hover:opacity-100'
+                    }`}
+                    title={c.label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={() => createRoom(false)}
+              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-extrabold text-white tracking-wide shadow-lg transition-colors cursor-pointer"
+            >
+              + CREAR SALA
+            </button>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                placeholder="CÓDIGO"
+                maxLength={6}
+                className="flex-1 rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-center text-sm font-bold tracking-widest text-amber-300 placeholder-stone-600 focus:border-sky-500 focus:outline-none"
+              />
+              <button
+                onClick={handleJoinRoom}
+                className="rounded-lg bg-sky-600 hover:bg-sky-500 px-5 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+              >
+                UNIRSE
+              </button>
+            </div>
+
+            {feedback && (
+              <p className="text-center text-xs text-red-400 font-medium">{feedback}</p>
+            )}
+
+            <div className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-stone-300">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Bot className="w-4 h-4 text-purple-400" />
+                  Probar con Bots
+                </span>
+                <select
+                  value={botCount}
+                  onChange={(e) => setBotCount(Number(e.target.value))}
+                  className="rounded bg-stone-900 border border-stone-700 px-2 py-1 text-xs text-stone-200"
+                >
+                  <option value={1}>1 bot (2 jugadores)</option>
+                  <option value={2}>2 bots (3 jugadores)</option>
+                  <option value={3}>3 bots (4 jugadores)</option>
+                </select>
+              </div>
+              <button
+                onClick={() => createRoom(true)}
+                className="w-full rounded-lg bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer"
+              >
+                JUGAR CON BOTS
+              </button>
+            </div>
+
+            <p className="text-center text-[11px] text-emerald-400">
+              {loadingApi
+                ? 'Cargando PokéAPI...'
+                : `✓ ${pokemonList.length} Pokémon listos desde PokéAPI`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* SALA DE ESPERA (LOBBY)                                            */}
+      {/* ================================================================= */}
+      {screen === 'lobby' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl border-2 border-stone-700 bg-stone-900 p-6 shadow-2xl space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-800 pb-4">
               <div>
-                <label className="block font-pixel text-[10px] text-stone-300 mb-2">
-                  Color de Avatar
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {MINER_COLORS.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setSelectedColor(c.id)}
-                      className={`p-1.5 border-2 transition-transform ${
-                        selectedColor === c.id
-                          ? 'border-amber-400 bg-stone-800 scale-105'
-                          : 'border-stone-700 bg-stone-950'
-                      }`}
+                <h2 className="text-xl font-extrabold text-amber-400 flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Sala de Espera
+                </h2>
+                <p className="text-xs text-stone-400">
+                  Prepara las rondas antes de comenzar a cavar.
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center">
+                <p className="text-[10px] uppercase tracking-widest text-amber-300">Código</p>
+                <p className="text-lg font-extrabold tracking-widest text-amber-400">{roomCode}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Jugadores ({players.length})
+                </h3>
+                <div className="space-y-2">
+                  {players.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-950 px-3 py-2"
                     >
-                      <div className={`w-6 h-6 ${c.bg} border border-black`} />
-                    </button>
+                      <span
+                        className="w-4 h-4 rounded-sm border border-white/40"
+                        style={{ backgroundColor: p.color }}
+                      />
+                      <span className="text-sm font-bold flex-1">{p.name}</span>
+                      {p.isBot && (
+                        <span className="rounded bg-purple-900/60 px-2 py-0.5 text-[10px] font-bold text-purple-200">
+                          BOT
+                        </span>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Configuración
+                </h3>
+                <div className="space-y-2 text-xs">
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="text-stone-300">Rondas:</span>
+                    <select
+                      value={totalRounds}
+                      onChange={(e) => setTotalRounds(Number(e.target.value))}
+                      className="rounded border border-stone-700 bg-stone-950 px-2 py-1 text-white"
+                    >
+                      <option value={3}>3 rondas</option>
+                      <option value={5}>5 rondas</option>
+                      <option value={7}>7 rondas</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="text-stone-300">Tiempo por ronda:</span>
+                    <select
+                      value={roundDuration}
+                      onChange={(e) => setRoundDuration(Number(e.target.value))}
+                      className="rounded border border-stone-700 bg-stone-950 px-2 py-1 text-white"
+                    >
+                      <option value={20}>20 seg</option>
+                      <option value={30}>30 seg</option>
+                      <option value={45}>45 seg</option>
+                      <option value={60}>60 seg</option>
+                    </select>
+                  </label>
+                  <div className="space-y-1 pt-1">
+                    <label className="block text-stone-300">
+                      Consigna personalizada (solo en sala de espera):
+                    </label>
+                    <input
+                      type="text"
+                      value={customLobbyPrompt}
+                      onChange={(e) => setCustomLobbyPrompt(e.target.value)}
+                      placeholder="Opcional: deja vacío para aleatorias"
+                      className="w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 text-xs text-white placeholder-stone-500 focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              {isHost && (
                 <button
-                  onClick={handleCreateRoom}
-                  className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 text-white font-pixel text-[11px] border-2 border-black shadow-[0_4px_0_#064e3b] flex items-center justify-center gap-2"
+                  onClick={() => startRound(1, [])}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-extrabold text-white cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  CREAR SALA
+                  <Play className="w-4 h-4" />
+                  INICIAR PARTIDA
                 </button>
+              )}
+              <button
+                onClick={() => setScreen('home')}
+                className="flex items-center justify-center gap-2 rounded-xl bg-stone-700 hover:bg-stone-600 px-5 py-3 text-sm font-bold text-white cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                SALIR
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* EN PARTIDA Y REVELACIÓN / EXCAVACIÓN                              */}
+      {/* ================================================================= */}
+      {(screen === 'playing' || screen === 'revealing') && (
+        <div className="max-w-5xl mx-auto p-4 pt-16 sm:pt-6 space-y-5">
+          {/* Encabezado de ronda */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-800 bg-stone-900/90 p-4">
+            <div className="flex items-center gap-3">
+              <span className="rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1 text-xs font-extrabold text-amber-300">
+                Ronda {round} / {totalRounds}
+              </span>
+              <span className="flex items-center gap-1.5 text-sm font-bold text-stone-200">
+                <Clock className={`w-4 h-4 ${timeLeft <= 5 ? 'text-red-400 animate-pulse' : 'text-sky-400'}`} />
+                {timeLeft}s
+              </span>
+            </div>
+            <div className="text-xs text-stone-400">
+              Sala: <strong className="text-stone-200">{roomCode}</strong>
+            </div>
+          </div>
+
+          {/* Consigna actual (no editable en partida) */}
+          <div className="rounded-2xl border-2 border-amber-500/50 bg-stone-900 p-5 text-center space-y-1 shadow-lg">
+            <p className="text-[11px] uppercase tracking-widest text-amber-400 font-bold flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              Consigna de la Ronda
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+              {currentPrompt?.text}
+            </h2>
+          </div>
+
+          {/* Buscador y respuesta (solo en fase playing) */}
+          {screen === 'playing' && myPlayer && (
+            <div className="rounded-2xl border border-stone-800 bg-stone-900 p-4 space-y-3">
+              <div className="relative" ref={searchRef}>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    maxLength={5}
-                    value={roomCodeInput}
-                    onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                    placeholder="CÓDIGO"
-                    className="w-24 flex-1 px-2 py-2 bg-stone-950 border-2 border-stone-500 text-center font-pixel text-xs uppercase text-amber-300 focus:border-amber-400 focus:outline-none"
+                    value={answerInput}
+                    disabled={Boolean(myPlayer.lockedAnswer)}
+                    onFocus={() => setShowSuggestions(true)}
+                    onChange={(e) => {
+                      setAnswerInput(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleLockAnswer();
+                    }}
+                    placeholder={
+                      myPlayer.lockedAnswer
+                        ? `Respuesta enviada: ${myPlayer.matchedDisplay}`
+                        : 'Escribe el nombre del Pokémon...'
+                    }
+                    className="flex-1 rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-sm text-white placeholder-stone-500 focus:border-amber-500 focus:outline-none disabled:opacity-60"
                   />
                   <button
-                    onClick={handleJoinRoom}
-                    className="px-4 py-2 bg-sky-600 hover:bg-sky-500 active:translate-y-0.5 text-white font-pixel text-[10px] border-2 border-black shadow-[0_4px_0_#0c4a6e]"
+                    onClick={handleLockAnswer}
+                    disabled={Boolean(myPlayer.lockedAnswer)}
+                    className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-700 disabled:text-stone-400 px-5 py-3 text-xs font-extrabold text-white transition-colors cursor-pointer disabled:cursor-not-allowed"
                   >
-                    UNIRSE
+                    <Send className="w-4 h-4" />
+                    ENVIAR
                   </button>
                 </div>
-              </div>
 
-              {/* Probar con bots */}
-              <div className="pt-4 border-t-2 border-stone-700">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-stone-950/70 p-3 border-2 border-stone-700">
-                  <div className="flex items-center gap-2 text-xs text-stone-300">
-                    <Bot className="w-4 h-4 text-purple-400" />
-                    <span>Probar con Bots:</span>
-                    <select
-                      value={botCount}
-                      onChange={(e) => setBotCount(Number(e.target.value))}
-                      className="bg-stone-800 border border-stone-500 px-2 py-1 text-white text-xs"
-                    >
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? 'bot' : 'bots'} ({n + 1} cols)
-                        </option>
-                      ))}
-                    </select>
+                {/* Desplegable de sugerencias sin spoilers */}
+                {showSuggestions && !myPlayer.lockedAnswer && suggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 mt-1 z-30 rounded-xl border border-stone-700 bg-stone-950 shadow-2xl overflow-hidden">
+                    {suggestions.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          setAnswerInput(formatDisplayName(s.name));
+                          setShowSuggestions(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-sm text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+                      >
+                        {formatDisplayName(s.name)}
+                      </button>
+                    ))}
                   </div>
-                  <button
-                    onClick={handleStartBotMode}
-                    className="w-full sm:w-auto px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-pixel text-[10px] border-2 border-black shadow-[0_3px_0_#3b0764]"
-                  >
-                    JUGAR CON BOTS
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-center text-[11px] text-stone-400 flex items-center justify-center gap-2">
-                {isLoadingIndex ? (
-                  <span>Cargando Pokédex completa...</span>
-                ) : (
-                  <span>✓ {pokemonIndex.length} Pokémon listos desde PokéAPI</span>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* ==========================================
-          PANTALLA 2: LOBBY DE SALA
-         ========================================== */}
-      {roomData && roomData.status === 'lobby' && (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-3xl bg-stone-900/95 border-4 border-stone-600 p-5 sm:p-8 shadow-[0_8px_0_#000]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-stone-700 pb-4 mb-5">
-              <div>
-                <p className="text-xs text-stone-400 uppercase font-pixel text-[9px]">
-                  {isLocalBotMode ? 'Modo Prueba Local' : 'Código de Sala'}
+              {feedback && (
+                <p className="text-xs font-medium text-amber-300">{feedback}</p>
+              )}
+
+              {/* Botón REVELAR Y CAVAR (bloqueado hasta que todos respondan o termine el tiempo) */}
+              <div className="flex items-center justify-between pt-2 border-t border-stone-800">
+                <p className="text-xs text-stone-400">
+                  Listos: {players.filter((p) => p.lockedAnswer).length} / {players.length}
                 </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="font-pixel text-xl text-amber-400 tracking-widest">
-                    {roomData.code}
-                  </span>
-                  {!isLocalBotMode && (
-                    <button
-                      onClick={handleCopyCode}
-                      className="p-1.5 bg-stone-800 hover:bg-stone-700 border border-stone-500 text-stone-200"
-                      title="Copiar código"
-                    >
-                      {copiedCode ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-950 border border-stone-600 text-xs font-pixel text-[10px]">
-                  <Users className="w-3.5 h-3.5 text-sky-400" />
-                  {playersList.length}/6
-                </div>
                 <button
-                  onClick={handleLeaveRoom}
-                  className="p-2 bg-red-900/70 hover:bg-red-800 border border-red-600 text-red-100 text-xs flex items-center gap-1"
+                  onClick={handleRevealAndDig}
+                  disabled={!canReveal}
+                  className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold tracking-wide transition-colors ${
+                    canReveal
+                      ? 'bg-amber-500 hover:bg-amber-400 text-stone-950 cursor-pointer'
+                      : 'bg-stone-800 text-stone-500 cursor-not-allowed'
+                  }`}
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Salir
+                  {canReveal ? <Pickaxe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                  {canReveal ? 'REVELAR Y CAVAR' : 'ESPERANDO RESPUESTAS...'}
                 </button>
               </div>
             </div>
+          )}
 
-            {/* Jugadores conectados */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-              {playersList.map((p) => {
-                const c = MINER_COLORS.find((x) => x.id === p.color) || MINER_COLORS[0];
-                return (
-                  <div
-                    key={p.id}
-                    className="bg-stone-950 border-2 border-stone-700 p-3 flex flex-col items-center text-center"
-                  >
-                    <MinerSprite colorCfg={c} isDigging={false} />
-                    <div className="flex items-center gap-1 mt-1">
-                      {p.id === roomData.hostId && <Crown className="w-3.5 h-3.5 text-amber-400" />}
-                      <span className="font-bold text-sm truncate max-w-[120px]">{p.name}</span>
-                    </div>
-                    {p.isBot && (
-                      <span className="text-[10px] text-purple-300 font-pixel mt-0.5">BOT</span>
-                    )}
+          {/* Pozos de excavación con capas geológicas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {players.map((p) => {
+              const layer = getLayerByDepth(p.depth);
+              const pct = Math.min(100, Math.round((p.depth / maxDepth) * 85));
+              return (
+                <div
+                  key={`${p.id}-${digAnimationKey}`}
+                  className={`relative rounded-2xl border-2 ${layer.border} bg-gradient-to-b ${layer.bg} p-4 h-56 flex flex-col justify-between overflow-hidden shadow-xl transition-all duration-700`}
+                >
+                  <div className="flex items-center justify-between z-10">
+                    <span className="text-sm font-extrabold text-white drop-shadow">
+                      {p.name}
+                    </span>
+                    <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${layer.badge}`}>
+                      {layer.name}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Configuración del Anfitrión */}
-            {isHost ? (
-              <div className="bg-stone-950/80 border-2 border-stone-700 p-4 mb-6 space-y-3">
-                <p className="font-pixel text-[10px] text-amber-400">Opciones de Partida</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-stone-400">Rondas</span>
-                    <select
-                      value={roomData.settings?.totalRounds || 7}
-                      onChange={(e) =>
-                        persistRoomUpdate({
-                          ...roomData,
-                          settings: { ...roomData.settings, totalRounds: Number(e.target.value) },
-                        })
-                      }
-                      className="bg-stone-800 border border-stone-600 px-2 py-1.5 text-white"
+                  {/* Minero descendiendo */}
+                  <div
+                    className="relative flex-1 my-2"
+                  >
+                    <div
+                      className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-700 ease-out"
+                      style={{ top: `${pct}%` }}
                     >
-                      {[3, 5, 7, 10].map((r) => (
-                        <option key={r} value={r}>
-                          {r} rondas
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-stone-400">Temporizador por ronda</span>
-                    <div className="flex gap-2">
-                      <select
-                        value={
-                          [0, 15, 20, 30, 45, 60].includes(roomData.settings?.timerSec ?? 30)
-                            ? roomData.settings?.timerSec ?? 30
-                            : 'custom'
-                        }
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val === 'custom') {
-                            const parsed = Math.max(5, Math.min(300, Number(customTimerInput) || 25));
-                            persistRoomUpdate({
-                              ...roomData,
-                              settings: { ...roomData.settings, timerSec: parsed },
-                            });
-                          } else {
-                            persistRoomUpdate({
-                              ...roomData,
-                              settings: { ...roomData.settings, timerSec: Number(val) },
-                            });
-                          }
-                        }}
-                        className="flex-1 bg-stone-800 border border-stone-600 px-2 py-1.5 text-white"
+                      <div
+                        className={`w-9 h-9 rounded-lg border-2 border-white shadow-lg flex items-center justify-center ${
+                          screen === 'revealing' && p.lastGain > 0 ? 'animate-bounce' : ''
+                        }`}
+                        style={{ backgroundColor: p.color }}
                       >
-                        <option value={0}>Sin límite</option>
-                        <option value={15}>15 segundos</option>
-                        <option value={20}>20 segundos</option>
-                        <option value={30}>30 segundos</option>
-                        <option value={45}>45 segundos</option>
-                        <option value={60}>60 segundos</option>
-                        <option value="custom">Personalizado...</option>
-                      </select>
-                      {![0, 15, 20, 30, 45, 60].includes(roomData.settings?.timerSec ?? 30) && (
-                        <input
-                          type="number"
-                          min={5}
-                          max={300}
-                          value={customTimerInput}
-                          onChange={(e) => {
-                            setCustomTimerInput(e.target.value);
-                            const n = Number(e.target.value);
-                            if (n >= 5 && n <= 300) {
-                              persistRoomUpdate({
-                                ...roomData,
-                                settings: { ...roomData.settings, timerSec: n },
-                              });
-                            }
-                          }}
-                          placeholder="seg"
-                          className="w-16 bg-stone-900 border border-amber-400 px-2 py-1 text-center text-amber-300"
-                        />
+                        <Pickaxe className="w-4 h-4 text-white" />
+                      </div>
+                      {screen === 'revealing' && (
+                        <span className="mt-1 rounded bg-black/75 px-2 py-0.5 text-[11px] font-extrabold text-amber-300 whitespace-nowrap">
+                          +{p.lastGain} bloques
+                        </span>
                       )}
                     </div>
                   </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={roomData.settings?.strictValidation !== false}
-                      onChange={(e) =>
-                        persistRoomUpdate({
-                          ...roomData,
-                          settings: { ...roomData.settings, strictValidation: e.target.checked },
-                        })
-                      }
-                      className="w-4 h-4 accent-emerald-400"
-                    />
-                    <span className="text-stone-200">Validación estricta</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={!!roomData.settings?.antiRepeat}
-                      onChange={(e) =>
-                        persistRoomUpdate({
-                          ...roomData,
-                          settings: { ...roomData.settings, antiRepeat: e.target.checked },
-                        })
-                      }
-                      className="w-4 h-4 accent-amber-400"
-                    />
-                    <span className="text-stone-200">Anti-repetición</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={!!roomData.settings?.autoReveal}
-                      onChange={(e) =>
-                        persistRoomUpdate({
-                          ...roomData,
-                          settings: { ...roomData.settings, autoReveal: e.target.checked },
-                        })
-                      }
-                      className="w-4 h-4 accent-purple-400"
-                    />
-                    <span className="text-stone-200">Auto-revelar al terminar</span>
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <p className="text-center text-stone-400 text-sm mb-6">
-                Esperando a que el anfitrión inicie la partida...
-              </p>
-            )}
 
-            {isHost && (
+                  <div className="flex items-center justify-between text-xs z-10 bg-black/40 rounded-lg px-2.5 py-1.5">
+                    <span className="font-bold text-stone-200 flex items-center gap-1">
+                      {screen === 'revealing'
+                        ? p.matchedDisplay || 'Sin respuesta'
+                        : p.lockedAnswer
+                        ? <><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Listo</>
+                        : 'Pensando...'}
+                    </span>
+                    <span className="font-extrabold text-amber-300">{p.depth}m</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {screen === 'revealing' && (
+            <div className="flex justify-center pt-2">
               <button
-                onClick={handleStartGame}
-                className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-pixel text-xs border-2 border-black shadow-[0_4px_0_#78350f] flex items-center justify-center gap-2"
+                onClick={handleNextStep}
+                className="flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 px-8 py-3 text-sm font-extrabold text-stone-950 shadow-lg cursor-pointer"
               >
                 <Pickaxe className="w-4 h-4" />
-                INICIAR PARTIDA
+                {round >= totalRounds ? 'VER PODIO FINAL' : 'SIGUIENTE RONDA'}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ==========================================
-          PANTALLA 3: JUEGO (COLUMNAS DINÁMICAS 1-6)
-         ========================================== */}
-      {roomData && (roomData.status === 'playing' || roomData.status === 'revealed') && (
-        <div className="min-h-screen flex flex-col">
-          {/* Encabezado RPG / Consigna */}
-          <header className="w-full bg-stone-950/90 border-b-4 border-stone-700 p-3 sm:p-4 sticky top-0 z-30">
-            <div className="max-w-7xl mx-auto">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-3">
-                  <span className="font-pixel text-[10px] sm:text-xs text-amber-400">
-                    Pregunta {roomData.currentRound} de {roomData.settings?.totalRounds || 7}
-                  </span>
-                  {timeLeft !== null && roomData.status === 'playing' && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-pixel text-[11px] border-2 border-black shadow-[0_2px_0_#000] ${
-                        timeLeft <= 5
-                          ? 'bg-red-600 text-white animate-pulse'
-                          : timeLeft <= Math.ceil(timerDuration * 0.4)
-                          ? 'bg-amber-500 text-stone-950'
-                          : 'bg-emerald-600 text-white'
-                      }`}
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      {allPlayersReady ? 'LISTO' : timeLeft === 0 ? '¡TIEMPO!' : `${timeLeft}s`}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-pixel text-stone-400 hidden sm:inline">
-                    SALA: {roomData.code}
-                  </span>
-                  <button
-                    onClick={handleLeaveRoom}
-                    className="px-2 py-1 bg-stone-800 hover:bg-stone-700 border border-stone-600 text-[10px] font-pixel text-stone-200"
-                  >
-                    Salir
-                  </button>
-                </div>
-              </div>
-
-              {/* Barra morada RPG de la consigna */}
-              <div className="w-full bg-gradient-to-r from-[#2e1065] via-[#3b0764] to-[#2e1065] border-4 border-[#a78bfa] px-4 py-2.5 shadow-[0_4px_0_#000]">
-                <p className="text-purple-200 text-xs sm:text-sm font-retro tracking-wide">
-                  {currentPrompt?.title}
-                </p>
-                <h2 className="font-pixel text-sm sm:text-lg text-white drop-shadow-[0_2px_0_#000] mt-0.5">
-                  {currentPrompt?.label}
-                </h2>
-                {timeLeft !== null && timerDuration > 0 && roomData.status === 'playing' && (
-                  <div className="w-full h-2.5 bg-stone-950 border-2 border-black mt-2 overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-200 ${
-                        timeLeft <= 5
-                          ? 'bg-red-500 animate-pulse'
-                          : timeLeft <= Math.ceil(timerDuration * 0.4)
-                          ? 'bg-amber-400'
-                          : 'bg-emerald-500'
-                      }`}
-                      style={{
-                        width: `${Math.max(0, Math.min(100, (timeLeft / timerDuration) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Editor rápido de consigna personalizada para el anfitrión */}
-              {isHost && roomData.status === 'playing' && (
-                <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <input
-                    type="text"
-                    value={customPromptText}
-                    onChange={(e) => setCustomPromptText(e.target.value)}
-                    placeholder="Cambiar a consigna personalizada..."
-                    className="flex-1 min-w-[180px] px-2 py-1 bg-stone-900 border border-stone-600 text-xs text-white focus:border-purple-400 focus:outline-none"
-                  />
-                  <button
-                    onClick={handleSetCustomPrompt}
-                    className="px-3 py-1 bg-purple-700 hover:bg-purple-600 text-white text-[10px] font-pixel border border-black"
-                  >
-                    Fijar
-                  </button>
-                </div>
-              )}
+      {/* ================================================================= */}
+      {/* PODIO FINAL                                                       */}
+      {/* ================================================================= */}
+      {screen === 'results' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl border-2 border-amber-500/60 bg-stone-900 p-6 shadow-2xl space-y-5 text-center">
+            <Trophy className="w-12 h-12 text-amber-400 mx-auto" />
+            <div>
+              <h2 className="text-2xl font-extrabold text-amber-400">¡Partida Terminada!</h2>
+              <p className="text-xs text-stone-400">Clasificación final por profundidad</p>
             </div>
-          </header>
 
-          {/* Columnas verticales de minería */}
-          <main className="flex-1 p-3 sm:p-5">
-            <div className={`grid gap-3 sm:gap-4 ${getGridColsClass(playersList.length)}`}>
-              {playersList.map((p) => {
-                const c = MINER_COLORS.find((x) => x.id === p.color) || MINER_COLORS[0];
-                const isMe = p.id === myId;
-                const result = p.roundResult;
-                const depthPx = Math.min(260, 70 + (p.score || 0) * 2.2);
-
-                return (
-                  <div
-                    key={p.id}
-                    className="flex flex-col border-4 border-stone-950 shadow-[0_6px_0_#000] overflow-hidden bg-stone-900"
-                  >
-                    {/* Cabecera del jugador */}
-                    <div className="bg-stone-950 px-2 py-2 flex items-center justify-between border-b-2 border-stone-700">
-                      <span className="font-bold text-xs sm:text-sm truncate flex items-center gap-1">
-                        {p.id === roomData.hostId && <Crown className="w-3 h-3 text-amber-400 shrink-0" />}
-                        {p.name}
-                        {isMe && <span className="text-[9px] text-amber-400">(tú)</span>}
-                      </span>
-                      <span className="text-[10px] font-pixel">
-                        {roomData.status === 'playing' ? (
-                          p.ready ? (
-                            <span className="text-emerald-400">✓</span>
-                          ) : (
-                            <span className="text-stone-400 animate-pulse">...</span>
-                          )
-                        ) : null}
-                      </span>
-                    </div>
-
-                    {/* Zona de retrato / respuesta */}
-                    <div className="shaft-dirt p-3 flex flex-col items-center justify-center min-h-[140px] relative">
-                      {roomData.status === 'playing' ? (
-                        <div className="text-center">
-                          <div className="w-16 h-16 mx-auto bg-stone-900/80 border-2 border-stone-600 flex items-center justify-center">
-                            {p.ready ? (
-                              <Lock className="w-7 h-7 text-emerald-400" />
-                            ) : (
-                              <span className="text-stone-500 font-pixel text-lg">?</span>
-                            )}
-                          </div>
-                          <p className="text-[10px] font-pixel text-stone-200 mt-2">
-                            {p.ready ? 'LISTO' : 'ESCRIBIENDO'}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="text-center w-full">
-                          <div className="relative inline-block">
-                            <div className="w-20 h-20 mx-auto bg-sky-950/90 border-4 border-stone-200 shadow-[0_3px_0_#000] flex items-center justify-center overflow-hidden">
-                              {result?.sprite ? (
-                                <img
-                                  src={result.sprite}
-                                  alt={result.pokemonName}
-                                  className="w-20 h-20 object-contain"
-                                  style={{ imageRendering: 'pixelated' }}
-                                />
-                              ) : (
-                                <span className="text-xs text-stone-400 font-pixel">N/A</span>
-                              )}
-                            </div>
-                            <span className="absolute -bottom-2 -right-2 px-1.5 py-0.5 bg-stone-950 border border-amber-400 font-pixel text-[9px] text-amber-300">
-                              +{result?.blocksEarned || 0}
-                            </span>
-                          </div>
-
-                          <div className="mt-3 space-y-1">
-                            <p className="text-xs font-bold text-white drop-shadow-[0_1px_0_#000] truncate">
-                              {result?.pokemonName || '—'}
-                            </p>
-                            <RarityBadge tier={result?.tier} isValid={result?.isValid} />
-                            {result?.penalized && (
-                              <p className="text-[9px] text-amber-200 font-pixel">¡REPETIDO!</p>
-                            )}
-                          </div>
-
-                          {/* Override del Anfitrión */}
-                          {isHost && (
-                            <div className="flex justify-center gap-1 mt-2">
-                              <button
-                                onClick={() => handleHostOverride(p.id, true)}
-                                title="Aceptar respuesta"
-                                className="p-1 bg-emerald-700 hover:bg-emerald-600 border border-black text-white"
-                              >
-                                <ShieldCheck className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleHostOverride(p.id, false)}
-                                title="Anular (0 bloques)"
-                                className="p-1 bg-red-700 hover:bg-red-600 border border-black text-white"
-                              >
-                                <ShieldAlert className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Pozo de mina y minero */}
-                    <div
-                      className="shaft-stone relative flex flex-col items-center justify-start pt-3 pb-4 transition-all duration-700 border-t-4 border-stone-950"
-                      style={{ minHeight: `${depthPx}px` }}
-                    >
-                      <MinerSprite colorCfg={c} isDigging={isRevealing} />
-                      <div className="mt-2 px-2 py-1 bg-stone-950/90 border-2 border-amber-500 text-center shadow-[0_2px_0_#000]">
-                        <span className="font-pixel text-[11px] text-amber-300">
-                          {p.score || 0}
-                        </span>
-                        <span className="text-[10px] text-stone-300 ml-1">bloques</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </main>
-
-          {/* Barra inferior de controles (Input + Revelar) */}
-          <footer className="sticky bottom-0 z-30 bg-stone-950/95 border-t-4 border-stone-700 p-3 sm:p-4">
-            <div className="max-w-4xl mx-auto">
-              {validationError && roomData.status === 'playing' && (
-                <div className="mb-2 px-3 py-1.5 bg-red-900/95 border-2 border-red-400 text-red-100 text-xs font-bold flex items-center gap-2 shadow-[0_2px_0_#000]">
-                  <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300" />
-                  <span>{validationError}</span>
-                </div>
-              )}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {roomData.status === 'playing' && (
-                <>
-                  <div className={`relative flex-1 ${shakeInput ? 'animate-shake' : ''}`} ref={searchRef}>
-                    <div
-                      className={`flex items-center bg-stone-900 border-2 ${
-                        validationError
-                          ? 'border-red-500'
-                          : isTimeUp
-                          ? 'border-stone-700 opacity-60'
-                          : 'border-stone-500 focus-within:border-amber-400'
-                      }`}
-                    >
-                      <Search className="w-4 h-4 text-stone-400 ml-3 shrink-0" />
-                      <input
-                        type="text"
-                        disabled={isTimeUp}
-                        value={guessInput}
-                        onChange={(e) => {
-                          setGuessInput(e.target.value);
-                          setValidationError('');
-                          setShowSuggestions(true);
-                        }}
-                        onFocus={() => setShowSuggestions(true)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleLockGuess();
-                        }}
-                        placeholder={
-                          isTimeUp
-                            ? 'Tiempo agotado (Sin respuesta)'
-                            : myPlayer?.ready
-                            ? 'Respuesta bloqueada (puedes cambiarla)'
-                            : 'Escribe un Pokémon (ej. Dewgong, Snom)...'
-                        }
-                        className="w-full px-3 py-2.5 bg-transparent text-white text-sm focus:outline-none disabled:cursor-not-allowed"
-                      />
-                    </div>
-
-                    {showSuggestions && !isTimeUp && suggestions.length > 0 && (
-                      <ul className="absolute bottom-full left-0 right-0 mb-1 bg-stone-900 border-2 border-amber-400 shadow-[0_-4px_0_#000] max-h-52 overflow-y-auto z-40">
-                        {suggestions.map((s) => (
-                          <li key={s.name}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setGuessInput(s.display);
-                                setShowSuggestions(false);
-                                handleLockGuess(s.name);
-                              }}
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-amber-500 hover:text-stone-950 font-medium flex justify-between"
-                            >
-                              <span>{s.display}</span>
-                              <span className="text-[10px] opacity-60">{s.name}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => handleLockGuess()}
-                    disabled={isSubmitting || isTimeUp}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-pixel text-[10px] border-2 border-black shadow-[0_3px_0_#064e3b]"
-                  >
-                    {isTimeUp ? 'BLOQUEADO' : isSubmitting ? 'VALIDANDO...' : 'BLOQUEAR'}
-                  </button>
-
-                  {isHost && (
-                    <button
-                      onClick={handleRevealRound}
-                      className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-pixel text-[10px] border-2 border-black shadow-[0_3px_0_#78350f] flex items-center justify-center gap-1.5"
-                    >
-                      <Pickaxe className="w-3.5 h-3.5" />
-                      REVELAR Y CAVAR
-                    </button>
-                  )}
-                </>
-              )}
-
-              {roomData.status === 'revealed' && isHost && (
-                <button
-                  onClick={handleNextRound}
-                  className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-pixel text-xs border-2 border-black shadow-[0_4px_0_#3b0764] flex items-center justify-center gap-2"
+            <div className="space-y-2 text-left">
+              {sortedPlayers.map((p, idx) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded-xl border border-stone-800 bg-stone-950 px-4 py-3"
                 >
-                  {roomData.currentRound >= (roomData.settings?.totalRounds || 7)
-                    ? 'VER PODIO FINAL'
-                    : 'SIGUIENTE PREGUNTA'}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
-
-              {roomData.status === 'revealed' && !isHost && (
-                <p className="w-full text-center text-stone-300 font-pixel text-[10px]">
-                  Esperando al anfitrión para la siguiente pregunta...
-                </p>
-              )}
-              </div>
-            </div>
-          </footer>
-        </div>
-      )}
-
-      {/* ==========================================
-          PANTALLA 4: PODIO FINAL
-         ========================================== */}
-      {roomData && roomData.status === 'finished' && (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-stone-900/95 border-4 border-amber-500 p-6 sm:p-8 shadow-[0_8px_0_#000]">
-            <div className="text-center mb-6">
-              <Trophy className="w-12 h-12 text-amber-400 mx-auto mb-2" />
-              <h2 className="font-pixel text-xl text-amber-400">PODIO FINAL</h2>
-            </div>
-
-            <div className="space-y-2.5 mb-6">
-              {[...playersList]
-                .sort((a, b) => (b.score || 0) - (a.score || 0))
-                .map((p, idx) => (
-                  <div
-                    key={p.id}
-                    className={`flex items-center justify-between p-3 border-2 ${
-                      idx === 0
-                        ? 'bg-amber-950/60 border-amber-400'
-                        : 'bg-stone-950 border-stone-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-pixel text-sm text-amber-400 w-7">#{idx + 1}</span>
-                      <span className="font-bold text-sm">{p.name}</span>
-                    </div>
-                    <span className="font-pixel text-xs text-emerald-400">
-                      {p.score || 0} bloques
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-extrabold text-amber-400 w-6">
+                      #{idx + 1}
                     </span>
+                    <span
+                      className="w-4 h-4 rounded-sm border border-white/50"
+                      style={{ backgroundColor: p.color }}
+                    />
+                    <span className="text-sm font-bold">{p.name}</span>
                   </div>
-                ))}
+                  <span className="text-sm font-extrabold text-emerald-400">
+                    {p.depth} bloques
+                  </span>
+                </div>
+              ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-xs">
-              <div className="bg-stone-950 border-2 border-purple-700 p-3">
-                <p className="font-pixel text-[9px] text-purple-300 mb-1 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> MÁS RARO
-                </p>
-                <p className="font-bold text-white">
-                  {finalStats.rarest ? `${finalStats.rarest.pokemonName} (+${finalStats.rarest.blocks})` : '—'}
-                </p>
-                <p className="text-stone-400 text-[11px]">{finalStats.rarest?.playerName || ''}</p>
-              </div>
-              <div className="bg-stone-950 border-2 border-emerald-700 p-3">
-                <p className="font-pixel text-[9px] text-emerald-300 mb-1 flex items-center gap-1">
-                  <Flame className="w-3 h-3" /> MÁS MAINSTREAM
-                </p>
-                <p className="font-bold text-white">
-                  {finalStats.commonest ? `${finalStats.commonest.pokemonName} (+${finalStats.commonest.blocks})` : '—'}
-                </p>
-                <p className="text-stone-400 text-[11px]">{finalStats.commonest?.playerName || ''}</p>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               {isHost && (
                 <button
-                  onClick={handleStartGame}
-                  className="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-stone-950 font-pixel text-xs border-2 border-black shadow-[0_4px_0_#78350f] flex items-center justify-center gap-2"
+                  onClick={handleReturnToLobby}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 py-3 text-xs font-extrabold text-stone-950 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  REVANCHA
+                  SALA DE ESPERA
                 </button>
               )}
               <button
-                onClick={handleLeaveRoom}
-                className="flex-1 py-3 bg-stone-700 hover:bg-stone-600 text-white font-pixel text-xs border-2 border-black shadow-[0_4px_0_#000]"
+                onClick={() => setScreen('home')}
+                className="flex-1 rounded-xl bg-stone-700 hover:bg-stone-600 py-3 text-xs font-extrabold text-white cursor-pointer"
               >
                 VOLVER AL INICIO
               </button>
